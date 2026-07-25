@@ -1,0 +1,10 @@
+[
+  {"id": "docker", "name": "Docker", "icon": ""},
+  {"id": "flutter", "name": "Flutter", "icon": ""},
+  {"id": "react", "name": "React", "icon": ""},
+  {"id": "nodejs", "name": "Node.js", "icon": ""},
+  {"id": "html5", "name": "HTML5", "icon": ""},
+  {"id": "js", "name": "JavaScript", "icon": ""},
+  {"id": "ts", "name": "TypeScript", "icon": ""},
+  {"id": "python", "name": "Python", "icon": ""}
+]

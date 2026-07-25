@@ -1,0 +1,5 @@
+{
+  "name": "Email",
+  "url": "mailto:hello@example.com",
+  "action": "link"
+}

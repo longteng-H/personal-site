@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <link rel="icon" href="../data/config/favicon.ico" id="siteFavicon">
+  <title id="siteTitle">相册</title>
+  <script>fetch("../data/config/config.json").then(function(r){return r.json()}).then(function(c){if(c.title){document.title=c.title+" - "+document.title}var f=document.getElementById("siteFavicon");if(c.favicon)f.href=c.favicon;else f.href="../data/config/favicon.ico";if(c.bgImage){document.documentElement.style.setProperty("--bg_image","url("+c.bgImage+")")}if(c.bgBlur&&parseInt(c.bgBlur)>0){document.documentElement.style.setProperty("--bg_blur",parseInt(c.bgBlur)+"px");var a=(document.documentElement.getAttribute("data-theme")||"Light")==="Dark"?"rgba(30,30,30,0.6)":"rgba(255,255,255,0.55)";document.documentElement.style.setProperty("--item_bg_alpha",a)}if(c.bgOverlayOpacity){document.documentElement.style.setProperty("--bg_overlay_opacity",c.bgOverlayOpacity)}if(c.themeColor){document.documentElement.style.setProperty("--purple_text_color",c.themeColor);document.documentElement.style.setProperty("--gradient","linear-gradient(120deg,"+c.themeColor+","+c.themeColor+"88 30%,"+c.themeColor+"55 60%)")}if(c.customCss){var s=document.createElement("style");s.textContent=c.customCss;document.head.appendChild(s)}if(c.customHeadCode){var d=document.createElement("div");d.innerHTML=c.customHeadCode;while(d.firstChild)document.head.appendChild(d.firstChild)}})</script>
+  <link rel="stylesheet" href="../static/css/root.css">
+  <link rel="stylesheet" href="../static/css/style.css">
+  <style>
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0 }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--main_bg_color); color:var(--main_text_color); min-height:100vh; transition:background .3s,color .3s }
+    .container { max-width:1100px; margin:0 auto; padding:2em 1.5em }
+    .page-header { display:flex; align-items:center; gap:0.7em; margin-bottom:2em; padding-bottom:1.2em; border-bottom:1px solid var(--item_hover_color) }
+    .page-header svg { width:1.3em; height:1.3em; fill:var(--main_text_color); flex-shrink:0 }
+    .page-header h1 { font-size:1.2em; font-weight:600; letter-spacing:0.5px; color:var(--section_title_color); text-transform:lowercase }
+    .page-header .back-link { margin-left:auto; font-size:0.88em; color:var(--purple_text_color); text-decoration:none; opacity:0.9; transition:all .2s; font-weight:500; padding:0.3em 0.8em; border-radius:6px; background:color-mix(in srgb, var(--purple_text_color) 10%, transparent) }
+    .page-header .back-link:hover { opacity:1; background:color-mix(in srgb, var(--purple_text_color) 18%, transparent) }
+    .filter-bar { display:flex; gap:0.5em; flex-wrap:wrap; margin-bottom:2em }
+    .filter-bar button { padding:0.4em 1em; border-radius:8px; border:1px solid var(--item_hover_color); background:var(--item_bg_color); cursor:pointer; font-size:0.9em; transition:all .2s; color:var(--item_left_text_color); font-family:inherit }
+    .filter-bar button.active { background:var(--purple_text_color); color:#fff; border-color:var(--purple_text_color) }
+    .filter-bar button:hover:not(.active) { border-color:var(--purple_text_color); color:var(--main_text_color) }
+    .album-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:1.2em }
+    .album-card { background:var(--item_bg_color); border-radius:12px; overflow:hidden; cursor:pointer; transition:transform .25s,box-shadow .25s; box-shadow:0 2px 12px var(--back_filter_color); text-decoration:none; color:inherit; display:flex; flex-direction:column }
+    .album-card:hover { transform:translateY(-3px); box-shadow:0 6px 24px var(--back_filter_color) }
+    .album-cover-wrap { width:100%; aspect-ratio:16/10; overflow:hidden; background:var(--item_hover_color); display:flex; align-items:center; justify-content:center; font-size:2.2em; position:relative }
+    .album-cover-wrap img { width:100%; height:100%; object-fit:cover; transition:transform .3s }
+    .album-card:hover .album-cover-wrap img { transform:scale(1.05) }
+    .album-body { padding:1em 1.1em 1.1em; flex:1; display:flex; flex-direction:column }
+    .album-body h2 { font-size:1.05em; font-weight:600; color:var(--item_left_title_color); margin-bottom:0.2em }
+    .album-body .meta { font-size:0.8em; color:var(--footer_text_color); margin-bottom:0.3em; display:flex; align-items:center; gap:0.6em }
+    .album-body .desc { font-size:0.88em; color:var(--item_left_text_color); line-height:1.55; flex:1 }
+    .album-body .count { font-size:0.8em; color:var(--footer_text_color); margin-top:0.5em }
+    .album-view { display:none }
+    .album-view.active { display:block }
+    .album-view-head { display:flex; align-items:center; gap:0.8em; margin-bottom:1.2em; padding-bottom:0.8em; border-bottom:1px solid var(--item_hover_color) }
+    .album-view-head .back-btn { display:inline-flex; align-items:center; gap:0.3em; cursor:pointer; color:var(--purple_text_color); font-size:0.88em; background:none; border:none; padding:0; font-family:inherit; flex-shrink:0 }
+    .album-view-head .back-btn:hover { text-decoration:underline }
+    .album-view-head h2 { font-size:1.1em; font-weight:600; color:var(--item_left_title_color); flex:1; min-width:0 }
+    .photo-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:0.8em }
+    .photo-grid .photo-item { position:relative; aspect-ratio:1; border-radius:10px; overflow:hidden; cursor:pointer; box-shadow:0 2px 8px var(--back_filter_color); transition:transform .2s; background:var(--item_hover_color) }
+    .photo-grid .photo-item:hover { transform:scale(1.03) }
+    .photo-grid .photo-item img { width:100%; height:100%; object-fit:cover; display:block }
+    .empty-state { text-align:center; padding:4em 2em; color:var(--footer_text_color); font-size:0.92em }
+    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:200; justify-content:center; align-items:center; flex-direction:column; padding:2em; backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px) }
+    .modal-overlay.active { display:flex }
+    .modal-close { position:fixed; top:1em; right:1.5em; font-size:2em; color:#fff; cursor:pointer; z-index:210; width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:50%; background:rgba(255,255,255,0.1); border:none; transition:background .2s }
+    .modal-close:hover { background:rgba(255,255,255,0.22) }
+    .modal-img { max-width:90vw; max-height:80vh; object-fit:contain; border-radius:6px }
+    .modal-desc { color:#bbb; font-size:0.92em; margin-top:0.8em; max-width:500px; text-align:center; line-height:1.6 }
+    .modal-counter { color:#777; font-size:0.82em; margin-top:0.4em }
+    .modal-nav { position:fixed; top:50%; transform:translateY(-50%); font-size:2.5em; color:#fff; cursor:pointer; z-index:210; padding:0.5em; opacity:0.45; transition:opacity .2s; background:none; border:none; line-height:1 }
+    .modal-nav:hover { opacity:1 }
+    .modal-nav.prev { left:0.8em }
+    .modal-nav.next { right:0.8em }
+    @media (max-width:600px) {
+      .container { padding:1.2em 1em }
+      .album-grid { grid-template-columns:1fr }
+      .photo-grid { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)) }
+      .modal-nav { font-size:1.8em }
+      .modal-nav.prev { left:0.2em }
+      .modal-nav.next { right:0.2em }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="page-header">
+      <svg viewBox="0 0 1024 1024"><path d="M928 160H96c-17.7 0-32 14.3-32 32v640c0 17.7 14.3 32 32 32h832c17.7 0 32-14.3 32-32V192c0-17.7-14.3-32-32-32zM338 304c35.3 0 64 28.7 64 64s-28.7 64-64 64-64-28.7-64-64 28.7-64 64-64z m500 448H186l160-224 144 192 112-160 236 192z"></path></svg>
+      <h1>相册</h1>
+      <a class="back-link" href="../">← 回主页</a>
+    </div>
+
+    <div class="filter-bar" id="filterBar"></div>
+
+    <div id="app">
+      <div class="album-grid" id="albumGrid"></div>
+
+      <div class="album-view" id="albumView">
+        <div class="album-view-head">
+          <button class="back-btn" id="backBtn">← 返回</button>
+          <h2 id="albumViewTitle"></h2>
+          <button id="sortToggleBtn" style="background:none;border:1px solid var(--item_hover_color);border-radius:6px;padding:0.3em 0.7em;cursor:pointer;font-size:0.82em;color:var(--purple_text_color);font-family:inherit;flex-shrink:0;transition:all .15s" onclick="toggleAlbumSort()">↓ 最新优先</button>
+        </div>
+        <div class="photo-grid" id="photoGrid"></div>
+      </div>
+
+      <div class="empty-state" id="emptyMsg">暂无相册</div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal">
+    <button class="modal-close" id="modalClose">✕</button>
+    <button class="modal-nav prev" id="modalPrev">‹</button>
+    <button class="modal-nav next" id="modalNext">›</button>
+    <img class="modal-img" id="modalImg" src="" alt="">
+    <div class="modal-desc" id="modalDesc"></div>
+    <div class="modal-counter" id="modalCounter"></div>
+  </div>
+
+  <script>
+    function getCookie(name) {
+      return (document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)")) || [])[2] || null;
+    }
+    (function () {
+      document.documentElement.dataset.theme = getCookie("themeState") || "Light";
+    })();
+
+    var albums = [], currentAlbum = null, currentIndex = 0, filterYear = "all";
+
+    fetch("../api/get-gallery.php")
+      .then(function (r) { return r.json(); })
+      .then(function (data) { albums = data; renderFilters(); renderAlbums(); })
+      .catch(function () { document.getElementById("emptyMsg").style.display = "block"; });
+
+    function renderFilters() {
+      var bar = document.getElementById("filterBar"), years = {};
+      albums.forEach(function (a) { years[a.date.substring(0, 4)] = true; });
+      var sorted = Object.keys(years).sort().reverse();
+      if (sorted.length < 2) { bar.style.display = "none"; return; }
+      var all = document.createElement("button"); all.textContent = "全部"; all.className = "active";
+      all.onclick = function () { setFilter("all"); }; bar.appendChild(all);
+      sorted.forEach(function (y) {
+        var btn = document.createElement("button"); btn.textContent = y;
+        btn.onclick = function () { setFilter(y); }; bar.appendChild(btn);
+      });
+    }
+
+    function setFilter(year) {
+      filterYear = year;
+      document.querySelectorAll("#filterBar button").forEach(function (b) {
+        b.classList.toggle("active", b.textContent === (year === "all" ? "全部" : year));
+      });
+      renderAlbums();
+    }
+
+    function renderAlbums() {
+      var grid = document.getElementById("albumGrid");
+      var view = document.getElementById("albumView");
+      var empty = document.getElementById("emptyMsg");
+      view.classList.remove("active"); grid.style.display = ""; grid.innerHTML = "";
+      var filtered = albums.filter(function (a) { return filterYear === "all" || a.date.startsWith(filterYear); });
+      if (filtered.length === 0) { empty.style.display = "block"; return; }
+      empty.style.display = "none";
+      filtered.forEach(function (album) {
+        var card = document.createElement("div"); card.className = "album-card";
+        var coverSrc = album.cover ? "../data/gallery/" + album.slug + "/" + album.cover : "";
+        card.innerHTML =
+          '<div class="album-cover-wrap">' +
+          (coverSrc ? '<img src="' + coverSrc + '" alt="" loading="lazy" onerror="this.outerHTML=\'📷\'">' : '📷') +
+          '</div>' +
+          '<div class="album-body">' +
+          '<h2>' + album.name + '</h2>' +
+          '<div class="meta"><span>' + album.date + '</span><span>' + album.imageCount + ' 张</span></div>' +
+          (album.description ? '<div class="desc">' + album.description + '</div>' : '<div class="desc" style="color:transparent">·</div>') +
+          '</div>';
+        card.onclick = function () { openAlbum(album.slug); };
+        grid.appendChild(card);
+      });
+    }
+
+    function openAlbum(slug) {
+      currentAlbum = albums.find(function (a) { return a.slug === slug; });
+      if (!currentAlbum) return;
+      currentAlbum.sortAsc = false;
+      var grid = document.getElementById("albumGrid");
+      var view = document.getElementById("albumView");
+      var title = document.getElementById("albumViewTitle");
+      var pgrid = document.getElementById("photoGrid");
+      grid.style.display = "none"; view.classList.add("active");
+      title.textContent = currentAlbum.name + " — " + currentAlbum.date;
+      var sbtn = document.getElementById("sortToggleBtn");
+      if (sbtn) sbtn.textContent = "↓ 最新优先";
+      renderAlbumPhotos();
+    }
+
+    function renderAlbumPhotos() {
+      if (!currentAlbum) return;
+      var pgrid = document.getElementById("photoGrid");
+      pgrid.innerHTML = "";
+      currentAlbum.images.forEach(function (img, idx) {
+        var d = document.createElement("div"); d.className = "photo-item";
+        d.innerHTML = '<img src="../data/gallery/' + currentAlbum.slug + '/' + img.file + '" loading="lazy">';
+        d.onclick = function () { openModal(currentAlbum.slug, idx); }; pgrid.appendChild(d);
+      });
+    }
+
+    function toggleAlbumSort() {
+      if (!currentAlbum) return;
+      currentAlbum.images.reverse();
+      var btn = document.getElementById("sortToggleBtn");
+      btn.textContent = currentAlbum.sortAsc ? "↓ 最新优先" : "↑ 最早优先";
+      currentAlbum.sortAsc = !currentAlbum.sortAsc;
+      renderAlbumPhotos();
+    }
+
+    document.getElementById("backBtn").onclick = function () {
+      document.getElementById("albumView").classList.remove("active");
+      document.getElementById("albumGrid").style.display = "";
+    };
+
+    function openModal(slug, idx) {
+      var album = albums.find(function (a) { return a.slug === slug; });
+      if (!album) return;
+      var images = album.images;
+      currentIndex = idx; showModalImage(images);
+      document.getElementById("modal").classList.add("active");
+      document.body.style.overflow = "hidden";
+      document.getElementById("modalPrev").onclick = function () {
+        currentIndex = (currentIndex - 1 + images.length) % images.length; showModalImage(images);
+      };
+      document.getElementById("modalNext").onclick = function () {
+        currentIndex = (currentIndex + 1) % images.length; showModalImage(images);
+      };
+    }
+
+    function showModalImage(images) {
+      var img = images[currentIndex];
+      document.getElementById("modalImg").src = "../data/gallery/" + currentAlbum.slug + "/" + img.file;
+      document.getElementById("modalDesc").textContent = img.description || "";
+      document.getElementById("modalCounter").textContent = (currentIndex + 1) + " / " + images.length;
+    }
+
+    function closeModal() { document.getElementById("modal").classList.remove("active"); document.body.style.overflow = ""; }
+    document.getElementById("modalClose").onclick = closeModal;
+    document.getElementById("modal").onclick = function (e) { if (e.target === this) closeModal(); };
+    document.addEventListener("keydown", function (e) {
+      if (!document.getElementById("modal").classList.contains("active")) return;
+      if (e.key === "Escape") closeModal();
+      if (e.key === "ArrowLeft") document.getElementById("modalPrev").click();
+      if (e.key === "ArrowRight") document.getElementById("modalNext").click();
+    });
+  </script>
+</body>
+</html>

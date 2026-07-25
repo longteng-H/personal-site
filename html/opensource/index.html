@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <link rel="icon" href="../data/config/favicon.ico" id="siteFavicon">
+  <title id="siteTitle">开源</title>
+  <script>fetch("../data/config/config.json").then(function(r){return r.json()}).then(function(c){if(c.title){document.title=c.title+" - "+document.title}var f=document.getElementById("siteFavicon");if(c.favicon)f.href=c.favicon;else f.href="../data/config/favicon.ico";if(c.bgImage){document.documentElement.style.setProperty("--bg_image","url("+c.bgImage+")")}if(c.bgBlur&&parseInt(c.bgBlur)>0){document.documentElement.style.setProperty("--bg_blur",parseInt(c.bgBlur)+"px");var a=(document.documentElement.getAttribute("data-theme")||"Light")==="Dark"?"rgba(30,30,30,0.6)":"rgba(255,255,255,0.55)";document.documentElement.style.setProperty("--item_bg_alpha",a)}if(c.bgOverlayOpacity){document.documentElement.style.setProperty("--bg_overlay_opacity",c.bgOverlayOpacity)}if(c.themeColor){document.documentElement.style.setProperty("--purple_text_color",c.themeColor);document.documentElement.style.setProperty("--gradient","linear-gradient(120deg,"+c.themeColor+","+c.themeColor+"88 30%,"+c.themeColor+"55 60%)")}if(c.customCss){var s=document.createElement("style");s.textContent=c.customCss;document.head.appendChild(s)}if(c.customHeadCode){var d=document.createElement("div");d.innerHTML=c.customHeadCode;while(d.firstChild)document.head.appendChild(d.firstChild)}})</script>
+  <link rel="stylesheet" href="../static/css/root.css">
+  <link rel="stylesheet" href="../static/css/style.css">
+  <style>
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0 }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--main_bg_color); color:var(--main_text_color); min-height:100vh; transition:background .3s,color .3s }
+    .container { max-width:1200px; margin:0 auto; padding:2em 1.5em }
+    .page-header { display:flex; align-items:center; gap:0.7em; margin-bottom:1.5em; padding-bottom:1em; border-bottom:1px solid var(--item_hover_color) }
+    .page-header svg { width:1.3em; height:1.3em; fill:var(--main_text_color); flex-shrink:0 }
+    .page-header h1 { font-size:1.2em; font-weight:600; letter-spacing:0.5px; color:var(--section_title_color) }
+    .page-header .back-link { margin-left:auto; font-size:0.88em; color:var(--purple_text_color); text-decoration:none; opacity:0.9; transition:all .2s; font-weight:500; padding:0.3em 0.8em; border-radius:6px; background:color-mix(in srgb, var(--purple_text_color) 10%, transparent) }
+    .page-header .back-link:hover { opacity:1; background:color-mix(in srgb, var(--purple_text_color) 18%, transparent) }
+    .layout { display:flex; gap:1.5em; align-items:flex-start }
+    .sidebar { width:200px; flex-shrink:0; position:sticky; top:1.5em }
+    .sidebar input { width:100%; padding:0.5em 0.7em; border-radius:6px; border:1px solid var(--item_hover_color); background:var(--item_bg_color); color:var(--main_text_color); font-size:0.88em; font-family:inherit; outline:none; transition:border-color .2s }
+    .sidebar input:focus { border-color:var(--purple_text_color) }
+    .sidebar .s-label { font-size:0.78em; color:var(--footer_text_color); margin-top:1em; margin-bottom:0.4em; font-weight:500 }
+    .sidebar .lang-list { display:flex; flex-direction:column; gap:0.2em }
+    .sidebar .lang-list button { text-align:left; padding:0.3em 0.6em; border-radius:4px; border:none; background:transparent; cursor:pointer; font-size:0.82em; color:var(--item_left_text_color); font-family:inherit; transition:all .15s; display:flex; align-items:center; gap:0.35em }
+    .sidebar .lang-list button:hover { background:color-mix(in srgb, var(--purple_text_color) 8%, transparent); color:var(--purple_text_color) }
+    .sidebar .lang-list button.active { background:color-mix(in srgb, var(--purple_text_color) 14%, transparent); color:var(--purple_text_color); font-weight:600 }
+    .sidebar .dot { width:8px; height:8px; border-radius:50%; display:inline-block; flex-shrink:0 }
+    .sidebar .count-badge { margin-left:auto; font-size:0.78em; color:var(--footer_text_color); opacity:0.7 }
+    .main { flex:1; min-width:0 }
+    .repo-list { display:flex; flex-direction:column; gap:1em }
+    .repo-item { display:block; text-decoration:none; color:inherit; background:var(--item_bg_color); border-radius:10px; padding:1.1em 1.2em; transition:box-shadow .2s,border-color .2s; border:1px solid var(--item_hover_color) }
+    .repo-item:hover { box-shadow:0 3px 14px var(--back_filter_color); border-color:var(--purple_text_color) }
+    .repo-head { display:flex; align-items:center; gap:0.5em; margin-bottom:0.3em }
+    .repo-head a { text-decoration:none }
+    .repo-name { font-size:1.05em; font-weight:600; color:var(--item_left_title_color) }
+    .repo-name:hover { color:var(--purple_text_color) }
+    .repo-stars { margin-left:auto; font-size:0.85em; color:var(--footer_text_color); white-space:nowrap; display:flex; align-items:center; gap:0.2em }
+    .repo-desc { font-size:0.88em; color:var(--item_left_text_color); line-height:1.55; margin-bottom:0.6em }
+    .repo-divider { height:1px; background:var(--item_hover_color); margin:0.4em 0 }
+    .repo-details { display:flex; flex-wrap:wrap; gap:0.5em 1.2em; font-size:0.8em; color:var(--footer_text_color) }
+    .repo-details span { display:inline-flex; align-items:center; gap:0.25em }
+    .repo-topics { display:flex; flex-wrap:wrap; gap:0.35em; margin-top:0.5em }
+    .repo-topics span { font-size:0.75em; padding:0.15em 0.5em; border-radius:8px; background:color-mix(in srgb, var(--purple_text_color) 10%, transparent); color:var(--purple_text_color); line-height:1.4 }
+    .empty-state { text-align:center; padding:4em 2em; color:var(--footer_text_color); font-size:0.92em }
+    .empty-state small { display:block; margin-top:0.5em; opacity:0.6 }
+    @media (max-width:700px) {
+      .container { padding:1.2em 1em }
+      .layout { flex-direction:column }
+      .sidebar { width:100%; position:static }
+      .sidebar .lang-list { flex-direction:row; flex-wrap:wrap }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="page-header">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
+      <h1>开源</h1>
+      <span style="font-size:0.82em;color:var(--footer_text_color)" id="repoCount"></span>
+      <a class="back-link" href="../">← 回主页</a>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <input type="text" id="searchInput" placeholder="搜索项目名称…" oninput="onSearch()">
+        <div class="s-label">语言</div>
+        <div class="lang-list" id="langList"></div>
+        <div class="s-label" style="margin-top:1.2em">统计</div>
+        <div style="font-size:0.82em;color:var(--footer_text_color);line-height:1.8" id="stats"></div>
+      </aside>
+
+      <div class="main">
+        <div class="repo-list" id="repoList"></div>
+        <div class="empty-state" id="emptyMsg">
+          暂无匹配项目
+          <small id="emptyHint"></small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function getCookie(name) {
+      return (document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)")) || [])[2] || null;
+    }
+    (function () {
+      document.documentElement.dataset.theme = getCookie("themeState") || "Light";
+    })();
+
+    var repos = [], filterLang = "all", searchText = "";
+
+    var langColors = {
+      "JavaScript":"#f1e05a","TypeScript":"#3178c6","Python":"#3572A5","Go":"#00ADD8",
+      "Rust":"#dea584","Java":"#b07219","PHP":"#4F5D95","C":"#555555","C++":"#f34b7d",
+      "Ruby":"#701516","Shell":"#89e051","HTML":"#e34c26","CSS":"#563d7c","Vue":"#41b883",
+      "Kotlin":"#A97BFF","Swift":"#F05138","Dart":"#00B4AB","SCSS":"#c6538c",
+    };
+
+    fetch("../api/get-repos.php")
+      .then(function (r) { return r.json(); })
+      .then(function (data) { repos = data; renderSidebar(); renderList(); })
+      .catch(function () { document.getElementById("emptyMsg").style.display = "block"; });
+
+    function onSearch() {
+      searchText = document.getElementById("searchInput").value.trim().toLowerCase();
+      renderList();
+    }
+
+    function setLang(lang) {
+      filterLang = lang;
+      document.querySelectorAll("#langList button").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-lang") === lang);
+      });
+      renderList();
+    }
+
+    function renderSidebar() {
+      var langMap = {};
+      repos.forEach(function (r) {
+        if (r.language) langMap[r.language] = (langMap[r.language] || 0) + 1;
+      });
+      var sorted = Object.keys(langMap).sort();
+      var langHtml = '<button data-lang="all" class="active" onclick="setLang(\'all\')">全部 <span class="count-badge">' + repos.length + '</span></button>';
+      sorted.forEach(function (l) {
+        langHtml += '<button data-lang="' + l + '" onclick="setLang(\'' + l + '\')"><span class="dot" style="background:' + (langColors[l]||"#888") + '"></span>' + l + ' <span class="count-badge">' + langMap[l] + '</span></button>';
+      });
+      document.getElementById("langList").innerHTML = langHtml;
+
+      var totalStars = repos.reduce(function (s, r) { return s + r.stars; }, 0);
+      document.getElementById("stats").innerHTML =
+        '项目数 ' + repos.length + '<br>' +
+        '总 Star ' + totalStars;
+    }
+
+    function renderList() {
+      var list = document.getElementById("repoList");
+      var empty = document.getElementById("emptyMsg");
+      var hint = document.getElementById("emptyHint");
+
+      var filtered = repos.filter(function (r) {
+        if (filterLang !== "all" && r.language !== filterLang) return false;
+        if (searchText && r.name.toLowerCase().indexOf(searchText) === -1) return false;
+        return true;
+      });
+
+      document.getElementById("repoCount").textContent = filtered.length + " / " + repos.length + " 个项目";
+
+      if (filtered.length === 0) {
+        list.innerHTML = "";
+        empty.style.display = "block";
+        hint.textContent = searchText ? "没有名称包含「" + document.getElementById("searchInput").value + "」的项目" : "";
+        return;
+      }
+      empty.style.display = "none";
+
+      var h = "";
+      filtered.forEach(function (r) {
+        var color = langColors[r.language] || "#888";
+        var created = r.createdAt ? r.createdAt.substring(0, 7) : "";
+        var updated = r.updatedAt ? r.updatedAt.substring(0, 10) : "";
+        h += '<a class="repo-item" href="' + r.url + '" target="_blank" rel="noopener">';
+        h += '<div class="repo-head">';
+        h += '<span class="repo-name">' + r.name + '</span>';
+        h += '<span class="repo-stars">★ Stars: ' + r.stars + '</span>';
+        h += '</div>';
+        if (r.description) h += '<div class="repo-desc">' + escapeHtml(r.description) + '</div>';
+        h += '<div class="repo-divider"></div>';
+        h += '<div class="repo-details">';
+        if (r.language) h += '<span><span class="dot" style="background:' + color + '"></span>' + r.language + '</span>';
+        h += '<span>★ Stars: ' + r.stars + '</span>';
+        h += '<span>⑂ Forks: ' + r.forks + '</span>';
+        if (r.homepage) h += '<span>🌐 ' + r.homepage + '</span>';
+        if (created) h += '<span>🗓 ' + created + '</span>';
+        if (updated) h += '<span>🔄 ' + updated + '</span>';
+        h += '</div>';
+        if (r.topics && r.topics.length > 0) {
+          h += '<div class="repo-topics">';
+          r.topics.forEach(function (t) { h += '<span>' + t + '</span>'; });
+          h += '</div>';
+        }
+        h += '</a>';
+      });
+      list.innerHTML = h;
+    }
+
+    function escapeHtml(s) {
+      var d = document.createElement("div");
+      d.textContent = s;
+      return d.innerHTML;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+/* 亚克力模糊相关变量（默认纯色，无模糊） */
+html {
+  --bg_image: none;
+  --bg_blur: 0px;
+  --bg_overlay_opacity: 0.85;
+  --item_bg_alpha: var(--item_bg_color);
+}
+
+html {
+  --main_bg_color: #f5f5f0;
+  --main_text_color: #222222;
+  --gradient: linear-gradient(120deg, #e8855e, #f0a070 30%, #f5c8a0 60%);
+  --purple_text_color: #c07050;
+  --text_bg_color: #f0e8e0;
+  --item_bg_color: #ffffff;
+  --item_hover_color: #f0ece8;
+  --item_left_title_color: #222222;
+  --item_left_text_color: #666666;
+  --footer_text_color: #888888;
+  --left_tag_item: #e8e4e0;
+  --card_filter: 0px;
+  --back_filter: 0px;
+  --back_filter_color: rgba(0, 0, 0, 0.15);
+  --fill: #333333;
+  --section_title_color: #000000;
+}
+
+html[data-theme="Dark"] {
+  --main_bg_color: #121212;
+  --main_text_color: #ececec;
+  --gradient: linear-gradient(120deg, #e8855e, #e07050 30%, #d08060 60%);
+  --purple_text_color: #e8855e;
+  --text_bg_color: #2a201c;
+  --item_bg_color: #1e1e1e;
+  --item_hover_color: #2a2a2a;
+  --item_left_title_color: #ececec;
+  --item_left_text_color: #999999;
+  --footer_text_color: #666666;
+  --left_tag_item: #2a2a2a;
+  --card_filter: 0px;
+  --back_filter: 0px;
+  --back_filter_color: rgba(0, 0, 0, 0.6);
+  --fill: #dddddd;
+  --section_title_color: #e0e0e0;
+  --cb: #1b1f230a;
+  --ce: #161b22;
+  --c0: #161b22;
+  --c1: #01311f;
+  --c2: #034525;
+  --c3: #0f6d31;
+  --c4: #00c647;
+  --cs0: #f3e8ff;
+  --cs1: #d8b4fe;
+  --cs2: #c084fc;
+  --cs3: #a855f7;
+}
+
+html {
+  --cb: #1b1f230a;
+  --ce: #ebedf0;
+  --c0: #ebedf0;
+  --c1: #9be9a8;
+  --c2: #40c463;
+  --c3: #30a14e;
+  --c4: #216e39;
+  --cs0: #f3e8ff;
+  --cs1: #d8b4fe;
+  --cs2: #a855f7;
+  --cs3: #7c3aed;
+}

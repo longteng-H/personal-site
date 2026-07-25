@@ -1,0 +1,28 @@
+[
+  {"cat":"实用工具","title":"JSON 格式化","desc":"在线 JSON 解析、格式化、压缩、转义","url":"https://json.cn","tags":["json","工具"]},
+  {"cat":"实用工具","title":"Regex 101","desc":"正则表达式在线测试、调试、可视化","url":"https://regex101.com","tags":["正则","工具"]},
+  {"cat":"实用工具","title":"Carbon","desc":"代码截图工具，生成精美的代码分享图","url":"https://carbon.now.sh","tags":["截图","代码"]},
+  {"cat":"实用工具","title":"Excalidraw","desc":"手绘风格的白板绘图工具，支持协作","url":"https://excalidraw.com","tags":["绘图","协作"]},
+  {"cat":"实用工具","title":"Coolors","desc":"配色方案生成器，快速调色板","url":"https://coolors.co","tags":["配色","设计"]},
+
+  {"cat":"脚本片段","title":"Git 批量清理本地分支","desc":"删除除 main/master 外的所有本地分支","tags":["git","shell"],"code":"git branch | grep -v \"main\\|master\" | xargs git branch -D"},
+  {"cat":"脚本片段","title":"查找占用端口的进程","desc":"快速定位哪个进程占用了指定端口","tags":["windows","网络"],"code":"netstat -ano | findstr :PORT\n# PID → taskkill /PID xxx /F"},
+  {"cat":"脚本片段","title":"图片批量压缩","desc":"用 sharp 批量压缩文件夹内的图片","tags":["node","图片"],"code":"const sharp = require('sharp');\nconst fs = require('fs');\nfs.readdirSync('./in').forEach(f => {\n  sharp('./in/'+f).resize(1200).jpeg({quality:80}).toFile('./out/'+f);\n});"},
+
+  {"cat":"速查表","title":"Markdown 基础语法","desc":"常用 Markdown 语法速查","tags":["markdown"],"code":"# 标题\n## 二级标题\n**加粗** *斜体* ~~删除线~~\n[链接](url)\n![图片](url)\n`代码块`\n- 无序列表\n1. 有序列表\n> 引用"},
+  {"cat":"速查表","title":"Git 常用命令","desc":"日常开发高频 Git 命令","tags":["git"],"code":"git status          # 查看状态\ngit add .           # 暂存所有\ngit commit -m \"msg\" # 提交\ngit push            # 推送\ngit pull            # 拉取\ngit log --oneline   # 提交历史\ngit stash           # 暂存工作区\n"},
+  {"cat":"速查表","title":"CSS Flexbox 速查","desc":"Flex 布局常用属性","tags":["css"],"code":"display:flex;\nflex-direction: row|column;\njustify-content: center|space-between;\nalign-items: center;\nflex-wrap: wrap;\ngap: 10px;\nflex: 1;"},
+
+  {"cat":"书签收藏","title":"GitHub Trending","desc":"每日 GitHub 热门仓库","url":"https://github.com/trending","tags":["开源","社区"]},
+  {"cat":"书签收藏","title":"Hacker News","desc":"黑客新闻 - 科技资讯与讨论","url":"https://news.ycombinator.com","tags":["资讯","科技"]},
+  {"cat":"书签收藏","title":"少数派","desc":"高效工作、品质生活","url":"https://sspai.com","tags":["效率","生活"]},
+  {"cat":"书签收藏","title":"DevDocs","desc":"API 文档聚合查询","url":"https://devdocs.io","tags":["文档","开发"]},
+
+  {"cat":"在线小工具","title":"密码生成器","desc":"生成随机强密码，自定义长度和字符类型","tags":["安全","工具"],"code":""},
+  {"cat":"在线小工具","title":"Base64 编解码","desc":"文本/文件的 Base64 编码与解码","tags":["编码","工具"],"code":""},
+  {"cat":"在线小工具","title":"时间戳转换","desc":"Unix 时间戳与日期时间互转","tags":["时间","工具"],"code":""},
+  {"cat":"在线小工具","title":"UUID 生成器","desc":"生成 v4 随机 UUID","tags":["工具"],"code":""},
+
+  {"cat":"学习笔记","title":"JS 数组方法","desc":"常用数组方法整理","tags":["js","笔记"],"code":"arr.map(fn)        # 映射\narr.filter(fn)     # 过滤\narr.reduce(fn,iv)  # 归约\narr.find(fn)       # 查找\narr.some(fn)       # 任一满足\narr.every(fn)      # 全部满足"},
+  {"cat":"学习笔记","title":"HTTP 状态码","desc":"常见状态码速记","tags":["http","笔记"],"code":"200 OK\n201 Created\n301 Moved Permanently\n302 Found\n304 Not Modified\n400 Bad Request\n401 Unauthorized\n403 Forbidden\n404 Not Found\n500 Internal Server Error"}
+]

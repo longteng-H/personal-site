@@ -1,0 +1,91 @@
+<?php
+header('Content-Type: application/json; charset=utf-8');
+
+$configFile = __DIR__ . '/../data/config/config.json';
+$biliMid = '1030667057';
+if (file_exists($configFile)) {
+    $json = json_decode(file_get_contents($configFile), true);
+    if (is_array($json) && !empty($json['bilibiliMid'])) {
+        $biliMid = $json['bilibiliMid'];
+    }
+}
+define('BILI_MID', $biliMid);
+define('DATA_FILE', __DIR__ . '/../data/bilibili/stats.json');
+define('CACHE_TTL', 3600);
+
+function respond($data) {
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    exit;
+}
+
+$cache = file_exists(DATA_FILE) ? json_decode(file_get_contents(DATA_FILE), true) : null;
+
+// 缓存有效 → 直接返回
+if ($cache && isset($cache['updated_at']) && time() - $cache['updated_at'] < CACHE_TTL) {
+    respond($cache);
+}
+
+function httpGet($url, $timeout = 5) {
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => $timeout,
+        CURLOPT_HTTPHEADER => [
+            'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+            'Referer: https://space.bilibili.com/',
+        ],
+    ]);
+    $body = curl_exec($ch);
+    $errno = curl_errno($ch);
+    curl_close($ch);
+    if ($errno !== 0 || $body === false) return null;
+    return json_decode($body, true);
+}
+
+function updateStats() {
+    $card = httpGet('https://api.bilibili.com/x/web-interface/card?mid=' . BILI_MID);
+    if (!$card) return null;
+
+    $cd = $card['data'] ?? [];
+
+    $lastUpdate = null;
+    $ml = httpGet('https://api.bilibili.com/x/v2/medialist/resource/list?type=1&biz_id=' . BILI_MID . '&ps=1');
+    if ($ml && ($ml['code'] ?? -1) === 0) {
+        $items = $ml['data']['media_list'] ?? [];
+        if (count($items) > 0 && !empty($items[0]['pubtime'])) {
+            $lastUpdate = (int)$items[0]['pubtime'];
+        }
+    }
+
+    return [
+        'follower'    => (int)($cd['card']['fans'] ?? 0),
+        'video_count' => (int)($cd['archive_count'] ?? 0),
+        'like_num'    => (int)($cd['like_num'] ?? 0),
+        'last_update' => $lastUpdate,
+        'updated_at'  => time(),
+    ];
+}
+
+$data = updateStats();
+
+// 刷新失败但有旧缓存 → 返回缓存
+if (!$data && $cache) {
+    respond($cache);
+}
+
+// 刷新成功或没有缓存 → 写缓存
+if ($data) {
+    $dir = dirname(DATA_FILE);
+    if (!is_dir($dir)) mkdir($dir, 0755, true);
+    file_put_contents(DATA_FILE, json_encode($data, JSON_UNESCAPED_UNICODE));
+    respond($data);
+}
+
+// 无缓存且刷新失败 → 返回默认
+respond([
+    'follower'    => 0,
+    'video_count' => 0,
+    'like_num'    => 0,
+    'last_update' => null,
+    'updated_at'  => time(),
+]);

@@ -1,0 +1,17 @@
+# GitHub Token（敏感凭证，切勿提交）
+html/data/github/token.txt
+
+# 动态缓存文件（每次运行自动生成，无需追踪）
+html/data/github/stats.json
+html/data/github/cache.json
+html/data/github/repos-cache.json
+html/data/bilibili/stats.json
+
+# 上传文件（动态生成）
+html/typecho/usr/uploads/*
+
+# SQLite 数据库（含默认账号密码，切勿提交）
+html/typecho/usr/typecho.db
+
+# 调试日志
+html/data/debug_*.log

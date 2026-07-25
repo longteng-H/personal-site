@@ -1,0 +1,6 @@
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="white"/>
+  <path d="M100 10 L123 75 L195 75 L138 120 L158 190 L100 148 L42 190 L62 120 L5 75 L77 75 Z" fill="none" stroke="#c07050" stroke-width="1.5" opacity=".35">
+    <animateTransform attributeName="transform" type="rotate" from="0 100 100" to="360 100 100" dur="30s" repeatCount="indefinite"/>
+  </path>
+</svg>

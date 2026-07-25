@@ -1,0 +1,44 @@
+# Nginx 站点配置
+# 使用方法：
+#   方式一（推荐）：运行 bash setup-nginx.sh 自动生成
+#   方式二：修改下方 root 路径后手动复制到 /etc/nginx/sites-available/
+#
+# server_name 留 _ 表示匹配任意域名，有域名后改为实际域名
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name _;
+
+    client_max_body_size 160M;
+
+    root /path/to/your/site/html;
+    index index.html index.php;
+
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml image/svg+xml;
+
+    location /static/ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    location /typecho/ {
+        try_files $uri $uri/ /typecho/index.php?$args;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass   127.0.0.1:9000;
+        fastcgi_index  index.php;
+        fastcgi_param  SCRIPT_FILENAME  $document_root$fastcgi_script_name;
+        include        fastcgi_params;
+    }
+
+    location ^~ /data/ {
+        deny all;
+    }
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
