@@ -10,7 +10,8 @@ html/data/bilibili/stats.json
 # 上传文件（动态生成）
 html/typecho/usr/uploads/*
 
-# SQLite 数据库（含默认账号密码，切勿提交）
+# 真实数据库（含你自己的文章、账号密码哈希，切勿提交）
+# 注意：usr/typecho-default.db 是空白模板，故意随仓库分发，别顺手一起忽略
 html/typecho/usr/typecho.db
 
 # 调试日志

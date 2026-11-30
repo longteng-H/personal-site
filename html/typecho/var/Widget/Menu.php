@@ -29,15 +29,24 @@ class Menu extends Base
 {
     /**
      * 当前菜单标题
+     *
+     * 必须给默认值：当访问的页面不在任何菜单项里时（例如直接打开
+     * options-plugin.php 而不带 ?config= 参数），下面 execute() 中的
+     * `$this->title = $title` 不会执行，PHP 8 读取未初始化的 typed
+     * property 会直接抛致命错误，导致后台 500。
+     *
      * @var string
      */
-    public string $title;
+    public string $title = '';
 
     /**
      * 当前增加项目链接
+     *
+     * 同上，未匹配菜单项时需要保持 null。
+     *
      * @var string|null
      */
-    public ?string $addLink;
+    public ?string $addLink = null;
 
     /**
      * 父菜单列表

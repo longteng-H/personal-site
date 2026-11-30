@@ -28,7 +28,7 @@
 
 ### 环境要求
 
-- **PHP 7.4+**（推荐 8.1+，Typecho 1.2 的要求）
+- **PHP 7.4+**（推荐 8.1+）
 - 必需扩展：`sqlite3`、`curl`、`mbstring`、`zip`、`xml`、`gd`
 - 数据库：SQLite（无需另装 MySQL）
 
@@ -63,12 +63,25 @@ bash start-dev.sh
 
 默认账号 `admin` / `admin123` —— **上线前必须改**。
 
+### 不用装，clone 下来就能进后台
+
+数据库（`html/typecho/usr/typecho.db`）不进版本库——里面有账号密码哈希。仓库另外带了一份**默认库模板**：
+
+```
+html/typecho/usr/typecho-default.db
+```
+
+里面只有「骨架」：7 张表的完整结构、已启用的 HomepageAdmin / AdminSkin、「主页管理」下的四个菜单项、一个默认分类，以及管理员账号 `admin` / `admin123`。**没有任何文章、评论、分类标签和个人设置**，站点标题也只是 `My Blog` 这种中性值。
+
+`html/typecho/config.inc.php` 会在首次访问时自动把它复制成 `typecho.db`，所以第一次打开就有完整后台，不用跑安装向导。
+
+> 想走安装向导、自己设账号密码：先删掉 `html/typecho/usr/typecho-default.db`，再访问 `typecho/install.php`。
+
 ### 首次进入后台
 
-登录后依次点 **控制台 → 插件 → HomepageAdmin → 启用**。
+模板里插件已经是启用状态，左侧直接就有「主页管理」，顶部分组是 18 个设置卡片。
 
-启用后左侧出现「主页管理」，顶部分组是 18 个设置卡片。
-插件是幂等的，重复启用不会产生重复菜单。
+只有你删了模板、重走安装向导时，才需要手动去 **控制台 → 插件 → HomepageAdmin → 启用**。插件是幂等的，重复启用不会产生重复菜单。
 
 ---
 
@@ -325,10 +338,12 @@ personal-site/
     │   ├── js/theme.js            # 主题加载器（全站）
     │   ├── js/script.js           # 主页逻辑
     │   └── js/wallpaper/          # 壁纸引擎 + 3 个场景
-    ├── typecho/                   # Typecho 1.2 本体
-    │   └── usr/plugins/
-    │       ├── HomepageAdmin/     # 主页管理（后台核心）
-    │       └── AdminSkin/         # 后台美化
+    ├── typecho/                   # Typecho 1.3.0 本体
+    │   └── usr/
+    │       ├── typecho-default.db # 空白库模板（首次访问自动启用，可删）
+    │       └── plugins/
+    │           ├── HomepageAdmin/ # 主页管理（后台核心）
+    │           └── AdminSkin/     # 后台美化
     └── data/                      # 全部内容数据（JSON）
         ├── config/                # 站点配置 + 壁纸配置
         ├── notes/ announcements/  # 语录 / 公告
@@ -364,7 +379,40 @@ personal-site/
 
 ---
 
+## 更新记录
+
+### v1.1.1 · 2026-11-30
+
+这一版主要在修「后台进不去」的几个坑，另外把「数据库得自己装」这件事彻底去掉了。
+
+**修复**
+
+| 症状 | 原因 | 处理 |
+|---|---|---|
+| 直接打开 `typecho/admin/options-plugin.php` 报 500 | Typecho 1.3.0 把 `Menu::$title` 改成 typed property 却没给默认值。该页不在任何菜单项里，`$this->title` 永远不被赋值，PHP 8 一读就抛致命错误 | 给 `$title` / `$addLink` 补默认值 |
+| 「设置 → 永久链接」整页 500 | 数据库里的路由表缺 `page` 和 `feedback` 两项，`decodeRule()` 收到 `null` | 用官方 `install_get_default_routers()` 补齐，现存 26 项 |
+| 新机器部署后后台报 `Database Query Error`、`no such table: typecho_options` | 数据库不进版本库（含密码哈希），clone 下来没有库；安装向导中断还会留下一个 0 字节空库 | 加默认库模板 + 自动初始化，见下一节 |
+
+**新增**
+
+- **默认数据库模板** `html/typecho/usr/typecho-default.db`（98KB）：只有骨架——7 张表结构、管理员 `admin` / `admin123`、已启用的 HomepageAdmin 与 AdminSkin、「主页管理」四个子菜单、一个默认分类。没有任何文章、评论、分类标签和个人设置。
+- `html/typecho/config.inc.php` 首次访问自动初始化：`typecho.db` 缺失或小于 10KB 时用模板顶上去，clone 下来直接能登后台，不用跑安装向导。
+- 密码哈希、`secret`、`authCode` 都是模板里独立生成的，不会和任何人的站撞车。
+
+**纠正**
+
+- 项目实际是 Typecho **1.3.0**（`Common::VERSION`），之前文档里写的 1.2 是错的。
+
+### v1.1.0 · 2026-11-30
+
+首个开源版本：4 套皮肤 × 4 种布局、动态壁纸、主页管理后台、一键部署脚本。
+
+---
+
 ## 常见问题
+
+**后台打不开 / 报 `Database Query Error`** — 库文件是空的。删掉 `html/typecho/usr/typecho.db`，刷新页面会自动从模板重建（`admin` / `admin123`）。
+如果只是某一个页面 500，多半是 v1.1.1 之前的 `Menu` 缺陷，升级即可。
 
 **首页白屏** — 九成是 `sqlite3` 扩展没装，或 `html/data/` 没有写权限。
 
@@ -385,6 +433,6 @@ personal-site/
 
 ## 致谢与许可
 
-前端基于 [ZYYO666/homepage](https://github.com/ZYYO666/homepage) 二次开发，博客使用 [Typecho](https://typecho.org/) 1.2。
+前端基于 [ZYYO666/homepage](https://github.com/ZYYO666/homepage) 二次开发，博客使用 [Typecho](https://typecho.org/) 1.3.0。
 
 本项目及其修改同样以 **GPL-2.0** 发布，详见 [LICENSE](./LICENSE)。

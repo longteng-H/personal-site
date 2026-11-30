@@ -276,6 +276,7 @@ Termux 里下 `cloudflared` 的 `linux-arm64` 二进制，`chmod +x` 直接用�
 5. **国内访问 GitHub API 慢**，首页贡献图和开源列表可能空。不影响主体；介意就换境外节点，或后台把缓存 TTL 调长。
 6. **改了 CSS/JS 再部署**，`deploy.ps1` 会自动跑 `_tools/fingerprint_assets.py` 更新 `?v=`。
    **手动 scp 传文件**时必须自己跑一次，否则老访客拿的还是旧资源（`/static/` 是 30d + immutable）。
+7. **数据库带不带都行**。仓库里有一份空白模板 `html/typecho/usr/typecho-default.db`，`config.inc.php` 会在 `typecho.db` 缺失（或小于 10KB）时自动复制过去。所以「只传代码」也能得到一个能登录的空站（`admin` / `admin123`，插件已启用）；想带上自己的文章，就用 `-WithData` 把 `typecho.db` 一起传。
 
 ---
 
