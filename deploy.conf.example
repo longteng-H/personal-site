@@ -1,0 +1,9 @@
+{
+  "host": "192.168.1.100",
+  "user": "pi",
+  "port": 22,
+  "path": "/var/www/personal-site",
+  "domain": "",
+  "https": false,
+  "email": ""
+}

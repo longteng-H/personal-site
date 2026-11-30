@@ -56,14 +56,18 @@
 3. **API 即桥梁** — PHP API 统一从 JSON 文件读取数据，前端通过 fetch() 获取后渲染
 4. **渐进增强** — 没有 JS 也不报错，配置不存在时显示默认内容（fallback 逻辑）
 5. **CSS 变量驱动主题** — 亮色/暗色/毛玻璃/主题色均通过 CSS 变量切换，无需 JS 覆盖样式
+6. **皮肤只改视觉不改结构** — 切换界面风格只覆盖变量与表现层样式，HTML 结构与布局完全不动
 
 ## 关键文件速查
 
 | 文件 | 作用 |
 |------|------|
 | `html/index.html` | 主页入口，加载 `script.js` 渲染所有组件 |
-| `html/static/js/script.js` | 主页核心 JS（配置加载、公告、语录、贪吃蛇动画、头像、社交图标、站点列表） |
-| `html/static/css/root.css` | CSS 变量定义（颜色、毛玻璃、亮/暗主题） |
+| `html/static/js/script.js` | 主页核心 JS（公告、语录、贪吃蛇动画、头像、社交图标、站点列表） |
+| `html/static/js/theme.js` | 全站主题加载器（读取 config.json，统一注入配色/背景/圆角/字体等，全站共用） |
+| `html/static/css/root.css` | CSS 变量定义（颜色、毛玻璃、亮/暗主题、UI 效果层与 z-index 规范） |
+| `html/static/css/skins.css` | **界面风格（皮肤）系统**：4 套风格 + UI 效果层（颗粒/动效开关/入场动画） |
+| `html/static/css/layouts.css` | **界面布局（结构）系统**：3 套新布局，与皮肤正交（4 布局 × 4 风格） |
 | `html/static/css/style.css` | 全局样式（布局、组件、响应式、毛玻璃效果） |
 | `html/data/config/config.json` | 全站配置（标题、描述、卡片、背景、主题色等） |
 | `html/typecho/usr/plugins/HomepageAdmin/` | Typecho 管理后台插件（配置页 CRUD） |
@@ -74,6 +78,8 @@
 ```
 用户访问主页
   → index.html 加载
+    → theme.js: 先用 localStorage 缓存同步应用（首屏不闪）
+      → fetch("data/config/config.json") → 应用皮肤/配色/背景/圆角/字体/自定义代码
     → script.js: loadConfig() → fetch("/api/get-config.php")
       → get-config.php 读取 data/config/config.json + 默认值合并
         → JSON 返回给前端

@@ -34,8 +34,69 @@ server {
         include        fastcgi_params;
     }
 
-    location ^~ /data/ {
+    # ---- Typecho 目录访问控制 ----
+    # 不加这几条，`/typecho/usr/typecho.db` 会被当成普通静态文件直接下载，
+    # 整库（含管理员密码哈希、文章、配置）就此泄露。PHP 内置服务器没这个概念，
+    # 所以本地永远测不出来。
+    #
+    # 为什么用 `^~` 包一层而不是直接写正则：nginx 的正则 location 是「按书写顺序
+    # 第一个匹配就生效」，上面那条 `location ~ \.php$` 已经接管了所有 .php 请求，
+    # 后面再写 deny 永远轮不到。`^~` 前缀匹配优先级高于所有正则，能抢在前面拦住。
+    #
+    # 也不能整目录 deny usr/：usr/uploads/ 是媒体库图片，usr/plugins/AdminSkin/
+    # 的 admin-skin.css 前端要取。所以只挡「危险后缀」，其余交给文件系统正常返回。
+    location ^~ /typecho/usr/ {
+        location ~* \.(db|db-wal|db-shm|db-journal)$ { deny all; }
+        location ~ \.php$ { deny all; }
+    }
+
+    location ^~ /typecho/var/ {
         deny all;
+    }
+    location = /typecho/config.inc.php {
+        deny all;
+    }
+    location = /typecho/install.php {
+        deny all;
+    }
+    location ^~ /typecho/install/ {
+        deny all;
+    }
+
+    # ---- /data/ 访问控制 ----
+    # 注意：这个目录里既有「必须公开的静态资源」——头像 data/avatar/、相册 data/gallery/、
+    # 站点图标 data/sites/、favicon、壁纸配置 data/config/wallpaper.json ——
+    # 也有「绝对不能公开的凭据」：GitHub token、CA 证书包、采集缓存、调试日志。
+    #
+    # 所以不能用 `deny all` 一刀切：一旦整目录拒绝，线上头像 / 相册 / 站点图标会全部 403，
+    # 页面变成一堆破图（本地 PHP 内置服务器没这条规则，所以本地看不出来）。
+    # 这里改成黑名单：先挡敏感路径，其余交给 location / 正常提供。
+    location ^~ /data/github/ {
+        deny all;
+    }
+    location = /data/bilibili/stats.json {
+        deny all;
+    }
+    location ~* ^/data/.*\.(log|pem|txt)$ {
+        deny all;
+    }
+
+    # 工具箱：子应用是纯静态 HTML，禁止其中执行任何 PHP。
+    # 不加这条，往 tools/ 里丢一个 .php 就等于开了个后门执行入口。
+    location ^~ /tools/ {
+        location ~ \.php$ { return 403; }
+        try_files $uri $uri/ =404;
+    }
+
+    # 动态壁纸资源（后台「动态壁纸」上传的视频 / HTML）。
+    # 同样禁止执行 PHP；但目录本身要能取到，因为上传的 HTML 常常带着
+    # 同目录的贴图、字体、js，整目录 deny 会让壁纸变成一片空白。
+    # 文件名在上传时已经转成 ASCII 并加了 -2/-3 去重，所以按名字缓存是安全的。
+    location ^~ /wallpapers/ {
+        location ~ \.php$ { return 403; }
+        expires 7d;
+        add_header Cache-Control "public";
+        try_files $uri =404;
     }
 
     location / {

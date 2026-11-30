@@ -1,0 +1,1218 @@
+/* ==========================================================================
+   Typecho 后台 · 站点皮肤桥接（AdminSkin 插件）
+   ---------------------------------------------------------------------------
+   只覆盖「颜色 / 圆角 / 描边 / 阴影」，不改尺寸与布局。
+   取值全部来自 static/css/root.css 与 skins.css 的语义变量：
+     --main_bg_color / --item_bg_color / --main_text_color / --theme_c / --font_family
+   皮肤质感取自 --sk_radius / --sk_border / --sk_border_c（classic 未定义，用兜底值）。
+
+   选择器统一加 `html body` 前缀，用来压过 style.css 里大量 #id 开头的长选择器。
+   ========================================================================== */
+
+html {
+  /* ---- 质感 token：跟随当前皮肤 ---- */
+  --ad-r:    var(--sk_radius, 8px);
+  --ad-r-sm: calc(var(--ad-r) * 0.6);
+  --ad-r-xs: calc(var(--ad-r) * 0.4);
+  --ad-bw:   var(--sk_border, 1px);
+  --ad-bc:   var(--sk_border_c, color-mix(in srgb, var(--main_text_color) 22%, transparent));
+
+  /* ---- 由语义变量派生的中间色 ---- */
+  --ad-line:   color-mix(in srgb, var(--main_text_color) 10%, transparent);
+  --ad-line-2: color-mix(in srgb, var(--main_text_color) 20%, transparent);
+  --ad-muted:  color-mix(in srgb, var(--main_text_color) 64%, transparent);
+  --ad-surface: var(--item_bg_color);
+  --ad-soft:    color-mix(in srgb, var(--main_text_color) 4%, var(--item_bg_color));
+  --ad-hover:   var(--item_hover_color);
+  --ad-accent-soft: color-mix(in srgb, var(--theme_c) 12%, transparent);
+}
+
+/* 暗色下让原生控件（滚动条 / 下拉箭头 / 日期选择器）跟着变深 */
+html[data-theme="Dark"] {
+  color-scheme: dark;
+  /* 12% 的强调色叠在深底上几乎和背景同色，选中态会看不出来，这里提到 26% */
+  --ad-accent-soft: color-mix(in srgb, var(--theme_c) 26%, transparent);
+}
+
+/* ==========================================================================
+   1. 基础层
+   ========================================================================== */
+
+html body {
+  background: var(--main_bg_color);
+  color: var(--main_text_color);
+  font-family: var(--font_family);
+}
+
+html body a {
+  color: var(--theme_c);
+}
+
+html body a:hover {
+  color: color-mix(in srgb, var(--theme_c) 78%, var(--main_text_color));
+}
+
+html body ::selection {
+  background: var(--ad-accent-soft);
+  color: var(--main_text_color);
+}
+
+html body code,
+html body pre,
+html body .mono {
+  background: var(--ad-soft);
+  border-radius: var(--ad-r-xs);
+}
+
+/* ==========================================================================
+   2. 顶部菜单
+   ========================================================================== */
+
+html body .typecho-head-nav {
+  background: var(--ad-surface);
+  border-bottom: 1px solid var(--ad-line);
+}
+
+html body .typecho-head-nav menu {
+  background: transparent;
+}
+
+html body .typecho-head-nav a,
+html body .typecho-head-nav .menu-bar summary {
+  color: var(--ad-muted);
+}
+
+html body .typecho-head-nav a:hover,
+html body .typecho-head-nav a:focus,
+html body .typecho-head-nav .menu-bar summary:hover,
+html body .typecho-head-nav .menu-bar summary:focus {
+  color: var(--main_text_color);
+  background: var(--ad-hover);
+}
+
+/* 分隔线原本是深灰 #383D45，浅色皮肤下会脏 */
+html body .typecho-head-nav nav > menu > li:first-child,
+html body .typecho-head-nav nav > menu > li.operate a:first-child {
+  border-left-color: var(--ad-line);
+}
+
+html body .typecho-head-nav nav > menu > li > a {
+  border-right-color: var(--ad-line);
+}
+
+html body .typecho-head-nav nav > menu > li > a:hover,
+html body .typecho-head-nav nav > menu > li > a:focus,
+html body .typecho-head-nav nav > menu > li:not(.operate):hover > a,
+html body .typecho-head-nav nav > menu > li:not(.operate).focus > a {
+  background: var(--ad-hover);
+  color: var(--main_text_color);
+}
+
+html body .typecho-head-nav nav > menu > li.operate a:hover {
+  background: var(--ad-hover);
+}
+
+/* 二级下拉面板 */
+html body .typecho-head-nav nav > menu > li menu {
+  background: var(--ad-surface);
+  border: 1px solid var(--ad-line);
+  border-radius: 0 0 var(--ad-r-sm) var(--ad-r-sm);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+}
+
+html body .typecho-head-nav nav > menu > li menu > li a {
+  color: var(--ad-muted);
+}
+
+html body .typecho-head-nav nav > menu > li menu > li a:hover,
+html body .typecho-head-nav nav > menu > li menu > li a:focus {
+  background: var(--ad-hover);
+  color: var(--main_text_color);
+}
+
+/* 当前页高亮：原本是蓝色 #6DA1BB，改成主题色 */
+html body .typecho-head-nav nav > menu > li menu > li.focus a {
+  color: var(--theme_c);
+}
+
+/* ==========================================================================
+   3. 按钮
+   ========================================================================== */
+
+html body .btn {
+  background: var(--ad-soft);
+  color: var(--main_text_color);
+  border-radius: var(--ad-r-sm);
+  /* 用 inset 阴影代替真实边框，避免改变原版 32px 高度 */
+  box-shadow: inset 0 0 0 var(--ad-bw) var(--ad-bc);
+}
+
+html body .btn:hover {
+  background: var(--ad-hover);
+  color: var(--main_text_color);
+}
+
+html body .btn:active,
+html body .btn.active {
+  background: color-mix(in srgb, var(--main_text_color) 10%, var(--item_bg_color));
+}
+
+html body .btn:disabled {
+  background: var(--ad-soft);
+  color: var(--ad-muted);
+  box-shadow: inset 0 0 0 var(--ad-bw) var(--ad-line);
+}
+
+html body .btn.primary,
+html body .primary {
+  background: var(--theme_c);
+  color: #fff;
+  box-shadow: none;
+}
+
+html body .btn.primary:hover,
+html body .primary:hover {
+  background: color-mix(in srgb, var(--theme_c) 86%, #000);
+  color: #fff;
+}
+
+html body .btn.primary:active,
+html body .btn.primary.active,
+html body .primary:active {
+  background: color-mix(in srgb, var(--theme_c) 74%, #000);
+}
+
+html body .btn.primary:disabled,
+html body .primary:disabled {
+  background: color-mix(in srgb, var(--theme_c) 55%, var(--item_bg_color));
+  color: #fff;
+}
+
+/* 危险操作保持红色语义，不跟主题色走 */
+html body .btn-warn {
+  background: #b94a48;
+  color: #fff;
+  border-radius: var(--ad-r-sm);
+  box-shadow: none;
+}
+
+html body .btn-warn:hover {
+  background: #a4403f;
+}
+
+html body .btn-warn:active {
+  background: #9c3e3c;
+}
+
+html body .btn-link,
+html body .btn-link:hover,
+html body .btn-link:focus,
+html body .btn-link:active {
+  background: transparent;
+  box-shadow: none;
+  color: var(--theme_c);
+}
+
+html body a.button,
+html body a.balloon-button {
+  background: var(--ad-accent-soft);
+  color: var(--theme_c);
+  border-radius: 30px;
+}
+
+html body a.button:hover,
+html body a.balloon-button:hover {
+  background: color-mix(in srgb, var(--theme_c) 22%, transparent);
+  color: var(--theme_c);
+}
+
+/* ==========================================================================
+   4. 表单控件
+   ========================================================================== */
+
+html body input[type="text"],
+html body input[type="url"],
+html body input[type="password"],
+html body input[type="email"],
+html body input[type="number"],
+html body input[type="search"],
+html body textarea {
+  background: var(--ad-surface);
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-radius: var(--ad-r-xs);
+  color: var(--main_text_color);
+}
+
+html body input:focus,
+html body textarea:focus,
+html body select:focus {
+  outline: none;
+  border-color: var(--theme_c);
+  box-shadow: 0 0 0 3px var(--ad-accent-soft);
+}
+
+html body input::placeholder,
+html body textarea::placeholder {
+  color: var(--ad-muted);
+}
+
+html body input[type="text"]:disabled,
+html body input[type="text"]:read-only,
+html body input[type="url"]:disabled,
+html body input[type="url"]:read-only,
+html body input[type="password"]:disabled,
+html body input[type="password"]:read-only,
+html body input[type="email"]:disabled,
+html body input[type="email"]:read-only,
+html body input[type="number"]:disabled,
+html body input[type="number"]:read-only,
+html body textarea:disabled,
+html body textarea:read-only {
+  background: var(--ad-soft);
+  color: var(--ad-muted);
+}
+
+html body select {
+  background: var(--ad-surface);
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-radius: var(--ad-r-xs);
+  color: var(--main_text_color);
+}
+
+html body input[type="checkbox"],
+html body input[type="radio"] {
+  accent-color: var(--theme_c);
+}
+
+/* 表单行 */
+html body .typecho-option label.typecho-label {
+  color: var(--main_text_color);
+}
+
+html body .typecho-option .description {
+  color: var(--ad-muted);
+}
+
+html body .typecho-option label.required::after {
+  color: #b94a48;
+}
+
+/* 选项卡 */
+html body .typecho-option-tabs li a {
+  border-color: var(--ad-line-2);
+  border-radius: var(--ad-r-xs);
+  color: var(--ad-muted);
+}
+
+html body .typecho-option-tabs li a:hover {
+  background: var(--ad-hover);
+  color: var(--main_text_color);
+}
+
+html body .typecho-option-tabs li.current a,
+html body .typecho-option-tabs li.active a {
+  background: var(--ad-accent-soft);
+  color: var(--theme_c);
+  border-color: color-mix(in srgb, var(--theme_c) 30%, transparent);
+}
+
+html body .typecho-option-tabs li:first-child a {
+  border-radius: var(--ad-r-xs) 0 0 var(--ad-r-xs);
+}
+
+html body .typecho-option-tabs li:last-child a {
+  border-radius: 0 var(--ad-r-xs) var(--ad-r-xs) 0;
+}
+
+/* ==========================================================================
+   5. 表格
+   ========================================================================== */
+
+html body .typecho-list-table {
+  background: var(--ad-surface);
+  /* 原版靠 10px/30px 的实边框当内边距，颜色必须跟着卡片底走 */
+  border-color: var(--ad-surface);
+  border-radius: var(--ad-r);
+  /* 外框走 box-shadow，不占尺寸，粗野风的 2px 硬边直接画在表格外面 */
+  box-shadow: 0 0 0 var(--ad-bw) var(--ad-bc);
+}
+
+html body .typecho-list-table th {
+  border-bottom-color: var(--ad-line-2);
+  color: var(--ad-muted);
+  font-weight: 600;
+}
+
+html body .typecho-list-table td {
+  border-top-color: var(--ad-line);
+}
+
+html body .typecho-list-table tbody tr:hover {
+  background: var(--ad-hover);
+}
+
+html body .typecho-list-table tbody tr:has(input[type="checkbox"]:checked) {
+  background: var(--ad-accent-soft);
+}
+
+html body .typecho-list-table.deactivate {
+  color: var(--ad-muted);
+}
+
+html body .typecho-list-table td.none,
+html body .typecho-list-table .status,
+html body .typecho-list-table-title {
+  color: var(--ad-muted);
+}
+
+html body .typecho-list-table a {
+  color: var(--theme_c);
+}
+
+/* ==========================================================================
+   6. 提示条
+   ========================================================================== */
+
+html body .message {
+  border-radius: var(--ad-r-sm);
+}
+
+html body .message.success {
+  background: color-mix(in srgb, #3f8f5f 14%, var(--ad-surface));
+  color: color-mix(in srgb, #2f7a4c 80%, var(--main_text_color));
+}
+
+html body .message.error {
+  background: color-mix(in srgb, #b94a48 14%, var(--ad-surface));
+  color: color-mix(in srgb, #b94a48 78%, var(--main_text_color));
+}
+
+html body .message.error a {
+  color: color-mix(in srgb, #b94a48 78%, var(--main_text_color));
+}
+
+html body .error {
+  background: color-mix(in srgb, #b94a48 14%, var(--ad-surface));
+  color: color-mix(in srgb, #b94a48 78%, var(--main_text_color));
+}
+
+html body .error a {
+  color: color-mix(in srgb, #b94a48 78%, var(--main_text_color));
+}
+
+html body .notice {
+  background: color-mix(in srgb, #d9a441 16%, var(--ad-surface));
+  color: color-mix(in srgb, #8a6d3b 82%, var(--main_text_color));
+}
+
+html body .notice a {
+  color: color-mix(in srgb, #8a6d3b 82%, var(--main_text_color));
+}
+
+/* 暗色下把文字提亮：亮色主题那套 #b94a48 压在深底上完全看不清。
+   注意不能在 color 里写 currentColor —— 那是引用继承值，会把色相洗掉。 */
+html[data-theme="Dark"] body .message.success {
+  color: #7fd6a4;
+}
+
+html[data-theme="Dark"] body .message.error,
+html[data-theme="Dark"] body .error {
+  color: #f0938f;
+}
+
+html[data-theme="Dark"] body .message.error a,
+html[data-theme="Dark"] body .error a {
+  color: #f0938f;
+}
+
+html[data-theme="Dark"] body .message.notice,
+html[data-theme="Dark"] body .notice {
+  color: #e8c27a;
+}
+
+html[data-theme="Dark"] body .message.notice a,
+html[data-theme="Dark"] body .notice a {
+  color: #e8c27a;
+}
+
+/* ==========================================================================
+   7. 分页 / 页面标题
+   ========================================================================== */
+
+html body .typecho-pager li a {
+  border-radius: var(--ad-r-xs);
+  color: var(--ad-muted);
+}
+
+html body .typecho-pager li a:hover {
+  background: var(--ad-hover);
+  color: var(--main_text_color);
+}
+
+html body .typecho-pager li.current a {
+  background: var(--ad-accent-soft);
+  color: var(--theme_c);
+}
+
+html body .typecho-page-title h2 {
+  color: var(--section_title_color, var(--main_text_color));
+}
+
+/* 「新增」是标题右边的小方块按钮，原版浅灰底在暗色下会变成白块 */
+html body .typecho-page-title a {
+  background: var(--ad-accent-soft);
+  color: var(--theme_c);
+  border-radius: var(--ad-r-xs);
+}
+
+html body .typecho-page-title a:hover {
+  background: color-mix(in srgb, var(--theme_c) 22%, transparent);
+  color: var(--theme_c);
+}
+
+/* ==========================================================================
+   8. 其他零碎
+   ========================================================================== */
+
+/* 列表项选中行（分类 / 标签页的多选列表） */
+html body .tag-list.typecho-list-notable li:has(input[type="checkbox"]:checked) {
+  background: var(--ad-accent-soft);
+}
+
+/* 删除 / 编辑这类语义链接保持原色 */
+html body .operate-delete,
+html body .operate-button-delete {
+  color: #b94a48;
+}
+
+html body .operate-edit {
+  color: #3f8f5f;
+}
+
+/* 空状态 / 说明文字 */
+html body .typecho-list-table-title,
+html body .description {
+  color: var(--ad-muted);
+}
+
+/* ==========================================================================
+   9. 主页设置页（HomepageAdmin）
+   ---------------------------------------------------------------------------
+   那一页在 config.php 里自带一套写死的浅色变量（--bg:#fff 等），
+   不接管的话，暗色模式下会变成一整块白板。
+   这里用更高的特异性把它的局部变量重新指向站点语义变量；
+   变量名保持不变，所以插件自己的排版规则一条都不用改。
+   ========================================================================== */
+
+html body #homepage-config-form {
+  --primary: var(--theme_c, #467b96);
+  --bg: var(--item_bg_color, #ffffff);
+  --border: color-mix(in srgb, var(--main_text_color, #2f3540) 16%, transparent);
+  --text: var(--main_text_color, #2f3540);
+  --gray: color-mix(in srgb, var(--main_text_color, #2f3540) 58%, transparent);
+  --line: color-mix(in srgb, var(--main_text_color, #2f3540) 10%, transparent);
+  --divider: color-mix(in srgb, var(--main_text_color, #2f3540) 20%, transparent);
+  --soft: color-mix(in srgb, var(--main_text_color, #2f3540) 4%, var(--item_bg_color, #ffffff));
+  --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.07);
+  --shadow-md: 0 6px 20px rgba(16, 24, 40, 0.09);
+}
+
+/* 两处写死的浅色渐变，在暗色下会是白块 */
+html body #homepage-config-form .hp-side {
+  background: linear-gradient(180deg, var(--soft) 0%, var(--main_bg_color) 100%);
+}
+
+html body #homepage-config-form .hp-pane-head {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--theme_c) 7%, var(--item_bg_color)) 0%,
+    var(--item_bg_color) 92%
+  );
+}
+
+/* 输入框：插件里写死 background:#fff，暗色下会是刺眼的白块 */
+html body #homepage-config-form .text,
+html body #homepage-config-form select.text,
+html body #homepage-config-form textarea.text {
+  background: var(--ad-surface);
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-radius: var(--ad-r-xs);
+  color: var(--main_text_color);
+  box-shadow: none;
+}
+
+html body #homepage-config-form .text:hover:not(:focus),
+html body #homepage-config-form select.text:hover:not(:focus) {
+  border-color: color-mix(in srgb, var(--main_text_color) 28%, transparent);
+}
+
+html body #homepage-config-form .text:focus,
+html body #homepage-config-form select.text:focus {
+  background: var(--ad-surface);
+  border-color: var(--theme_c);
+  box-shadow: 0 0 0 3px var(--ad-accent-soft);
+}
+
+/* 表单标签与说明：插件里写死 #6b7480 / #4b545f，暗色下几乎看不见 */html body #homepage-config-form .section-card > .typecho-label {
+  color: var(--ad-muted);
+}
+
+html body #homepage-config-form .section-card > .description {
+  color: color-mix(in srgb, var(--main_text_color) 52%, transparent);
+}
+
+html body #homepage-config-form .section-card > h3 + .description {
+  color: var(--main_text_color);
+}
+
+/* 左侧分区导航：链接色写死了 #4a515b，暗色下基本看不见 */
+html body #homepage-config-form .hp-side a {
+  color: var(--ad-muted);
+}
+
+html body #homepage-config-form .hp-side a:hover {
+  background: var(--ad-hover);
+  color: var(--main_text_color);
+}
+
+html body #homepage-config-form .hp-side a.active {
+  background: color-mix(in srgb, var(--theme_c) 13%, transparent);
+  color: var(--theme_c);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme_c) 20%, transparent);
+}
+
+/* 底部常驻保存条：原本是浅灰渐变，暗色下会整条发白 */
+html body #homepage-config-form .hp-savebar {
+  background: linear-gradient(180deg, var(--item_bg_color) 0%, var(--ad-soft) 100%);
+  border-top-color: var(--ad-line-2);
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.06);
+}
+
+/* 上传区与结果提示里的 #fff 混合 */
+html body #homepage-config-form .hp-up-drop:hover,
+html body #homepage-config-form .hp-up-drop.is-over {
+  background: color-mix(in srgb, var(--theme_c) 6%, var(--item_bg_color));
+}
+
+html body #homepage-config-form .hp-up-result.ok {
+  background: color-mix(in srgb, #2f9e63 12%, var(--item_bg_color));
+  border-color: color-mix(in srgb, #2f9e63 40%, var(--item_bg_color));
+}
+
+html body #homepage-config-form .hp-up-result.err {
+  background: color-mix(in srgb, #c0392b 12%, var(--item_bg_color));
+  border-color: color-mix(in srgb, #c0392b 38%, var(--item_bg_color));
+}
+
+/* 暗色下这两行字原本是深绿 / 深红，压在深底上等于看不见 */
+html[data-theme="Dark"] body #homepage-config-form .hp-up-result.ok {
+  color: #7fd6a4;
+}
+
+html[data-theme="Dark"] body #homepage-config-form .hp-up-result.err {
+  color: #f0938f;
+}
+
+/* 这一页的圆角也写死了（卡片 12px、控件 8px、侧栏项 7px），
+   不接管的话粗野风进来还是一堆圆角，跟别处对不上 */
+html body #homepage-config-form .section-card {
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-radius: var(--ad-r);
+}
+
+html body #homepage-config-form .btn,
+html body #homepage-config-form .btn.primary {
+  border-radius: var(--ad-r-sm);
+}
+
+html body #homepage-config-form .hp-side a {
+  border-radius: var(--ad-r-xs);
+}
+
+html body #homepage-config-form input[type="color"] {
+  border-radius: var(--ad-r-xs);
+}
+
+/* ==========================================================================
+   10. 撰写页 · 编辑器
+   ---------------------------------------------------------------------------
+   工具栏图标是 editor@2x.png 雪碧图，原色 #999 灰 —— 深色底上等于消失。
+   这里不改图，改用 mask 把图标当蒙版、用文字色填充，任何皮肤都自动对色。
+   拼图尺寸 20x300（@2x 原图 40x600），每个图标 20x20 竖排。
+   ========================================================================== */
+
+html body #wmd-button-bar {
+  padding: 4px 0;
+}
+
+html body #wmd-button-bar .wmd-button-row {
+  align-items: center;
+}
+
+/* 只改视觉，保持原版 inline-block + padding:3px 的尺寸，避免和真实 DOM 打架 */
+html body #wmd-button-bar .wmd-button-row li.wmd-button {
+  border-radius: var(--ad-r-xs);
+}
+
+html body #wmd-button-bar .wmd-button-row li.wmd-button:hover {
+  background-color: var(--ad-hover);
+}
+
+html body #wmd-button-bar .wmd-button-row li.wmd-spacer {
+  background: var(--ad-line-2);
+  cursor: default;
+}
+
+/* 图标本体：mask 填充。
+   真 DOM 里 <span> 没有 class，尺寸由原版 li span 的 20x20 给出，
+   这里只把「图片来源」从 background-image 换成 mask，
+   所以任何皮肤 / 明暗都自动取当前文字色，不用为图标准备两套图。
+   外层 @supports 是保险：万一浏览器不认 mask，图标保持原版灰图而不是消失。 */
+@supports ((mask-image: url(#x)) or (-webkit-mask-image: url(#x))) {
+  html body #wmd-button-bar .wmd-button-row li span,
+  html body #wmd-button-bar .editor-sprite {
+    background-color: var(--main_text_color);
+    background-image: none !important;
+    opacity: 0.72;
+    -webkit-mask-image: url("../../../admin/img/editor@2x.png");
+    mask-image: url("../../../admin/img/editor@2x.png");
+    -webkit-mask-size: 20px 300px;
+    mask-size: 20px 300px;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    transition: opacity 0.15s ease;
+  }
+
+  html body #wmd-button-bar .wmd-button-row li:hover span {
+    opacity: 1;
+  }
+}
+
+/* 每个按钮在雪碧图里的偏移，与 background-position 一一对应 */
+html body #wmd-button-bar .wmd-button-row li#wmd-bold-button span,
+html body #wmd-button-bar .editor-editor-bold { -webkit-mask-position: 0 0; mask-position: 0 0; }
+
+html body #wmd-button-bar .wmd-button-row li#wmd-code-button span,
+html body #wmd-button-bar .editor-editor-code { -webkit-mask-position: 0 -20px; mask-position: 0 -20px; }
+
+html body #wmd-button-bar .wmd-button-row li#wmd-exit-fullscreen-button span,
+html body #wmd-button-bar .editor-editor-exit-fullscreen { -webkit-mask-position: 0 -40px; mask-position: 0 -40px; }
+
+html body #wmd-button-bar .wmd-button-row li#wmd-fullscreen-button span,
+html body #wmd-button-bar .editor-editor-fullscreen { -webkit-mask-position: 0 -60px; mask-position: 0 -60px; }
+
+html body #wmd-button-bar .wmd-button-row li#wmd-heading-button span,
+html body #wmd-button-bar .editor-editor-heading { -webkit-mask-position: 0 -80px; mask-position: 0 -80px; }
+
+html body #wmd-button-bar .wmd-button-row li#wmd-hr-button span,
+html body #wmd-button-bar .editor-editor-hr { -webkit-mask-position: 0 -100px; mask-position: 0 -100px; }
+
+html body #wmd-button-bar .wmd-button-row li#wmd-image-button span,
+html body #wmd-button-bar .editor-editor-image { -webkit-mask-position: 0 -120px; mask-position: 0 -120px; }
+
+html body #wmd-button-bar .wmd-button-row li#wmd-italic-button span,
+html body #wmd-button-bar .editor-editor-italic { -webkit-mask-position: 0 -140px; mask-position: 0 -140px; }
+
+html body #wmd-button-bar .wmd-button-row li#wmd-link-button span,
+html body #wmd-button-bar .editor-editor-link { -webkit-mask-position: 0 -160px; mask-position: 0 -160px; }
+
+html body #wmd-button-bar .wmd-button-row li#wmd-more-button span,
+html body #wmd-button-bar .editor-editor-more { -webkit-mask-position: 0 -180px; mask-position: 0 -180px; }
+
+html body #wmd-button-bar .wmd-button-row li#wmd-olist-button span,
+html body #wmd-button-bar .editor-editor-olist { -webkit-mask-position: 0 -200px; mask-position: 0 -200px; }
+
+html body #wmd-button-bar .wmd-button-row li#wmd-quote-button span,
+html body #wmd-button-bar .editor-editor-quote { -webkit-mask-position: 0 -220px; mask-position: 0 -220px; }
+
+html body #wmd-button-bar .wmd-button-row li#wmd-redo-button span,
+html body #wmd-button-bar .editor-editor-redo { -webkit-mask-position: 0 -240px; mask-position: 0 -240px; }
+
+html body #wmd-button-bar .wmd-button-row li#wmd-ulist-button span,
+html body #wmd-button-bar .editor-editor-ulist { -webkit-mask-position: 0 -260px; mask-position: 0 -260px; }
+
+html body #wmd-button-bar .wmd-button-row li#wmd-undo-button span,
+html body #wmd-button-bar .editor-editor-undo { -webkit-mask-position: 0 -280px; mask-position: 0 -280px; }
+
+/* 「撰写 / 预览」切换：选中态原本是 #E9E9E6 浅灰块 */
+html body #wmd-button-bar .wmd-edittab a {
+  border-radius: var(--ad-r-xs);
+  color: var(--ad-muted);
+}
+
+html body #wmd-button-bar .wmd-edittab a.active {
+  background: var(--ad-accent-soft);
+  color: var(--theme_c);
+}
+
+/* 编辑区 */
+html body #wmd-editarea .resize {
+  border-color: var(--ad-line-2);
+}
+
+html body #wmd-editarea .resize i {
+  background-color: var(--ad-line-2);
+}
+
+html body #wmd-editarea textarea,
+html body #text {
+  background: var(--ad-surface);
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-radius: var(--ad-r-sm);
+  color: var(--main_text_color);
+  line-height: 1.75;
+}
+
+/* 预览区：#FFF 底，暗色下是一整块白板 */
+html body #wmd-preview {
+  background: var(--ad-surface);
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-radius: var(--ad-r);
+  color: var(--main_text_color);
+}
+
+html body #wmd-preview code,
+html body #wmd-preview pre {
+  background: var(--ad-soft);
+  color: var(--main_text_color);
+}
+
+html body #wmd-preview blockquote {
+  border-left-color: var(--ad-line-2);
+  color: var(--ad-muted);
+}
+
+html body #wmd-preview hr {
+  border-top-color: var(--ad-line-2);
+}
+
+html body #wmd-preview table th,
+html body #wmd-preview table td {
+  border-color: var(--ad-line-2);
+}
+
+html body #wmd-preview table th {
+  background: var(--ad-soft);
+}
+
+html body #wmd-preview .summary:after {
+  background: var(--ad-accent-soft);
+  color: var(--theme_c);
+  border-radius: var(--ad-r-xs);
+}
+
+/* 插入链接/图片时弹出的输入框 */
+html body .wmd-prompt-dialog {
+  background: var(--item_bg_color);
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-radius: var(--ad-r);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.32);
+}
+
+/* 全屏编辑：四块背景全写死 #FFF / #F6F6F3 */
+html body .fullscreen #wmd-button-bar,
+html body .fullscreen #text {
+  background: var(--item_bg_color);
+}
+
+html body .fullscreen #wmd-button-bar {
+  border-bottom-color: var(--ad-line);
+}
+
+html body .fullscreen #wmd-preview {
+  background: var(--main_bg_color);
+  border-left-color: var(--ad-line);
+}
+
+html body .fullscreen .submit {
+  background: var(--item_bg_color);
+  border-bottom-color: var(--ad-line);
+}
+
+/* ==========================================================================
+   11. 撰写页 · 侧栏与附属块
+   ========================================================================== */
+
+/* 缩略名输入框：原版是荧光黄 #FFFBCC */
+html body .typecho-post-area #slug {
+  background: var(--ad-accent-soft);
+  color: var(--main_text_color);
+  border-radius: var(--ad-r-xs);
+}
+
+html body .typecho-post-area .url-slug,
+html body .typecho-post-area .edit-draft-notice,
+html body .typecho-post-area #auto-save-message {
+  color: var(--ad-muted);
+}
+
+html body .typecho-post-area .edit-draft-notice a {
+  color: #b94a48;
+}
+
+/* 自定义字段折叠块：#FFF 底 */
+html body .typecho-post-area #custom-field {
+  background: var(--ad-surface);
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-radius: var(--ad-r);
+}
+
+html body .typecho-post-area #custom-field .fields .field {
+  border-bottom-color: var(--ad-line);
+}
+
+html body .typecho-post-area #custom-field summary:hover {
+  color: var(--theme_c);
+}
+
+html body .typecho-post-area #custom-field .typecho-label a {
+  color: var(--main_text_color);
+}
+
+/* 右侧分类多选：#FFF 底 + 灰边 */
+html body .typecho-post-area #edit-secondary .category-option ul {
+  background: var(--ad-surface);
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-radius: var(--ad-r-xs);
+}
+
+html body .typecho-post-area #advance-panel summary {
+  color: var(--main_text_color);
+}
+
+/* ==========================================================================
+   12. 媒体库 · 上传面板与文件列表
+   ========================================================================== */
+
+html body #upload-panel {
+  background: var(--ad-surface);
+  border: var(--ad-bw) dashed var(--ad-bc);
+  border-radius: var(--ad-r);
+  color: var(--ad-muted);
+}
+
+html body #upload-panel.drag {
+  background: var(--ad-accent-soft);
+  border-color: var(--theme_c);
+  color: var(--theme_c);
+}
+
+html body #file-list li {
+  border-top-color: var(--ad-line);
+}
+
+html body #file-list .insert,
+html body #file-list .file {
+  color: var(--main_text_color);
+}
+
+html body #file-list .info {
+  color: var(--ad-muted);
+}
+
+html body .typecho-attachment-photo {
+  border-color: var(--ad-bc);
+  border-radius: var(--ad-r-sm);
+}
+
+/* 文件类型图标（icons.png）是彩色图，暗色下压暗一档即可看清 */
+html[data-theme="Dark"] body .i-edit,
+html[data-theme="Dark"] body .i-delete,
+html[data-theme="Dark"] body .i-exlink,
+html[data-theme="Dark"] body [class*="mime-"] {
+  filter: brightness(1.25);
+}
+
+/* ==========================================================================
+   13. 其余页面（控制台 / 分类 / 标签 / 评论 / 主题）
+   ========================================================================== */
+
+/* 控制台欢迎卡：原版 #E9E9E6 纯灰底 */
+html body #typecho-welcome {
+  background: var(--ad-soft);
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-left: 3px solid var(--theme_c);
+  border-radius: var(--ad-r);
+}
+
+html body #typecho-welcome h3 {
+  color: var(--section_title_color, var(--main_text_color));
+}
+
+/* 标签云：#FFF 底 */
+html body .tag-list {
+  background-color: var(--ad-surface);
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-radius: var(--ad-r);
+}
+
+html body .tag-list.typecho-list-notable li:hover {
+  background-color: var(--ad-hover);
+  border-radius: var(--ad-r-xs);
+}
+
+html body .tag-list .tag-edit-link {
+  color: var(--ad-muted);
+}
+
+/* 评论回复块：原版 #F0F0EC 浅灰 + 同色三角 */
+html body .comment-reply-content {
+  background-color: var(--ad-soft);
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-radius: var(--ad-r-sm);
+}
+
+html body .comment-reply-content:after {
+  border-color: var(--ad-soft) var(--ad-soft) transparent transparent;
+}
+
+html body .comment-meta span,
+html body .comment-date {
+  color: var(--ad-muted);
+}
+
+/* 下拉菜单（批量操作）：#FFF 底 */
+html body .dropdown-menu {
+  background: var(--item_bg_color);
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-radius: var(--ad-r-sm);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+}html body .dropdown-menu a {
+  color: var(--ad-muted);
+}
+
+html body .dropdown-menu a:hover {
+  background: var(--ad-hover);
+  color: var(--main_text_color);
+}
+
+/* 主题列表里「当前启用」那一行 */
+html body .typecho-theme-list tbody tr.current td {
+  background-color: var(--ad-accent-soft);
+}
+
+html body .typecho-edit-theme .current {
+  background-color: var(--ad-soft);
+}
+
+/* 拖拽中的行 */
+html body .tDnD_whileDrag {
+  background-color: var(--ad-accent-soft);
+}
+
+/* ==========================================================================
+   14. 移动端折叠菜单（≤575px）
+   ---------------------------------------------------------------------------
+   原版这一整块背景写死 #202328 / #292D33，是深色主题专用；
+   浅色皮肤下会在页面上糊出一块近黑的抽屉。
+   ========================================================================== */
+
+@media (max-width: 575px) {
+  html body .typecho-head-nav .menu-bar {
+    background: var(--ad-surface);
+    border-bottom: var(--ad-bw) solid var(--ad-bc);
+  }
+
+  html body .typecho-head-nav .menu-bar summary {
+    color: var(--ad-muted);
+  }
+
+  html body .typecho-head-nav .menu-bar[open] summary {
+    border-bottom-color: var(--ad-line-2);
+    color: var(--main_text_color);
+  }
+
+  html body .typecho-head-nav nav {
+    background: var(--main_bg_color);
+  }
+
+  html body .typecho-head-nav nav > menu > li:not(.operate).focus > a,
+  html body .typecho-head-nav nav > menu > li:not(.operate):hover > a {
+    background: var(--ad-hover);
+    color: var(--main_text_color);
+  }
+
+  html body .typecho-head-nav nav > menu > li menu {
+    border-color: var(--ad-bc);
+    border-width: var(--ad-bw) 0;
+    background: var(--item_bg_color);
+  }
+
+  html body .typecho-head-nav nav > menu > li.operate a {
+    background: var(--ad-soft);
+  }
+
+  html body .typecho-head-nav nav > menu > li.operate a:hover {
+    background: var(--ad-hover);
+  }
+}
+
+/* ==========================================================================
+   15. 标签输入控件 / 日期选择器
+   ---------------------------------------------------------------------------
+   撰写页的「标签」框是 tokeninput 生成的，日期框是 jQuery UI 的浮层，
+   两者都是 #FFF 底 + #D9D9D6 边，且都不在正常的表单控件选择器覆盖范围内。
+   ========================================================================== */
+
+html body ul.token-input-list {
+  background-color: var(--ad-surface);
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-radius: var(--ad-r-xs);
+}
+
+html body li.token-input-token {
+  background-color: var(--ad-soft);
+  color: var(--main_text_color);
+  border-radius: var(--ad-r-xs);
+}
+
+html body li.token-input-token span {
+  color: var(--ad-muted);
+}
+
+html body li.token-input-selected-token {
+  background-color: var(--ad-accent-soft);
+}
+
+html body div.token-input-dropdown {
+  background-color: var(--item_bg_color);
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-top-width: 0;
+  border-radius: 0 0 var(--ad-r-sm) var(--ad-r-sm);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+}
+
+html body div.token-input-dropdown p {
+  color: var(--ad-muted);
+}
+
+html body div.token-input-dropdown ul li {
+  background-color: var(--item_bg_color);
+  color: var(--main_text_color);
+}
+
+html body div.token-input-dropdown ul li.token-input-dropdown-item {
+  background-color: var(--item_bg_color);
+}
+
+html body div.token-input-dropdown ul li.token-input-selected-dropdown-item {
+  background-color: var(--theme_c);
+  color: #fff;
+}
+
+/* 日期选择浮层 */
+html body #ui-datepicker-div {
+  background: var(--item_bg_color);
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-radius: var(--ad-r);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28);
+  color: var(--main_text_color);
+}
+
+html body #ui-datepicker-div .ui-datepicker-header {
+  border-bottom-color: var(--ad-line);
+}
+
+html body #ui-datepicker-div .ui-datepicker-calendar a {
+  background-color: var(--ad-soft);
+  color: var(--main_text_color);
+  border-radius: var(--ad-r-xs);
+}
+
+html body #ui-datepicker-div .ui-datepicker-calendar a:hover {
+  background-color: var(--ad-hover);
+}
+
+html body #ui-datepicker-div .ui-datepicker-today a {
+  background-color: var(--ad-accent-soft);
+  color: var(--theme_c);
+}
+
+/* 页脚文字 */
+html body .typecho-foot {
+  color: var(--ad-muted);
+}
+
+html body .typecho-foot .resource,
+html body .typecho-foot .resource a {
+  color: var(--ad-muted);
+}
+
+/* 控制台的统计卡（welcome-board / latest-link），原版是灰字压白底 */
+html body .welcome-board {
+  color: var(--ad-muted);
+}
+
+html body .welcome-board em {
+  color: var(--section_title_color, var(--main_text_color));
+}
+
+html body .latest-link span {
+  border-right-color: var(--ad-line-2);
+  color: var(--ad-muted);
+}
+
+/* ==========================================================================
+   16. 收尾页（个人资料 / 数据备份 / 主题编辑器 / 用户 / 评论）
+   ========================================================================== */
+
+/* 头像：原版写死 10px 圆角，粗野风下应该是直角 */
+html body .profile-avatar {
+  border-radius: var(--ad-r);
+  border: var(--ad-bw) solid var(--ad-bc);
+}
+
+/* 主题编辑器的文件列表：选中项原版把链接颜色写死 #444，暗色下等于消失 */
+html body .typecho-edit-theme .current a,
+html body .typecho-edit-theme .current a:hover {
+  color: var(--main_text_color);
+}
+
+/* 文件选择框：原生按钮在深色下是一块灰疙瘩，统一成普通按钮的样子 */
+html body input[type="file"] {
+  color: var(--ad-muted);
+}
+
+html body input[type="file"]::file-selector-button {
+  margin-right: 8px;
+  padding: 4px 12px;
+  border: var(--ad-bw) solid var(--ad-bc);
+  border-radius: var(--ad-r-xs);
+  background: var(--ad-surface);
+  color: var(--main_text_color);
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+html body input[type="file"]::file-selector-button:hover {
+  background: var(--ad-hover);
+}
+
+/* 数据备份页那个「为了缩小备份文件体积…」的警告，原版 #B94A48 压在深底上看不清 */
+html body .warning,
+html body .important {
+  color: #b94a48;
+}
+
+html[data-theme="Dark"] body .warning,
+html[data-theme="Dark"] body .operate-delete,
+html[data-theme="Dark"] body .operate-button-delete {
+  color: #f0938f;
+}
+
+html[data-theme="Dark"] body .operate-edit {
+  color: #8fc9a4;
+}
+
+html[data-theme="Dark"] body .operate-reply {
+  color: #b6c98d;
+}
+
+/* 强调底色块上的文字：暗色下继续用主题色会和底色糊成一片 */
+html[data-theme="Dark"] body .typecho-option-tabs li.current a,
+html[data-theme="Dark"] body .typecho-option-tabs li.active a,
+html[data-theme="Dark"] body .typecho-pager li.current a {
+  color: var(--main_text_color);
+}

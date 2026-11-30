@@ -4,6 +4,10 @@ set -e
 SITE_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$SITE_DIR/html"
 
+# 站点域名。默认 _ 表示匹配任意域名（内网 / 还没绑域名时用）。
+#   SITE_DOMAIN=blog.example.com bash setup-nginx.sh
+SITE_DOMAIN="${SITE_DOMAIN:-_}"
+
 # 检测 PHP-FPM Socket
 if [ -S /var/run/php/php8*fpm.sock ]; then
     SOCKET=$(ls /var/run/php/php8*fpm.sock 2>/dev/null | head -1)
@@ -22,7 +26,7 @@ CONF=$(cat <<NGINX
 server {
     listen 80;
     listen [::]:80;
-    server_name _;
+    server_name $SITE_DOMAIN;
 
     client_max_body_size 160M;
 
@@ -48,8 +52,53 @@ server {
         include        fastcgi_params;
     }
 
-    location ^~ /data/ {
+    # Typecho 目录保护：不加的话 /typecho/usr/typecho.db 会被直接下载（整库泄露）。
+    # 用 ^~ 包一层是因为正则 location 按书写顺序匹配，上面那条 PHP 规则会先把
+    # 所有 .php 抢走，后面再 deny 就轮不到了。usr/ 不能整目录 deny —— uploads/ 是
+    # 媒体库图片、plugins/AdminSkin 的 css 要能取，所以只挡危险后缀。
+    # 详见 nginx-blog.conf.example 的注释。
+    location ^~ /typecho/usr/ {
+        location ~* \\.(db|db-wal|db-shm|db-journal)\$ { deny all; }
+        location ~ \\.php\$ { deny all; }
+    }
+
+    location ^~ /typecho/var/ {
         deny all;
+    }
+    location = /typecho/config.inc.php {
+        deny all;
+    }
+    location = /typecho/install.php {
+        deny all;
+    }
+    location ^~ /typecho/install/ {
+        deny all;
+    }
+
+    # /data/ 只挡凭据，不整目录拒绝：头像 / 相册 / 站点图标 / favicon 都从这里出，
+    # deny all 会让线上全是破图。详见 nginx-blog.conf.example 的注释。
+    location ^~ /data/github/ {
+        deny all;
+    }
+    location = /data/bilibili/stats.json {
+        deny all;
+    }
+    location ~* ^/data/.*\\.(log|pem|txt)\$ {
+        deny all;
+    }
+
+    # 工具箱是纯静态子应用，禁止其中执行 PHP
+    location ^~ /tools/ {
+        location ~ \\.php\$ { return 403; }
+        try_files \$uri \$uri/ =404;
+    }
+
+    # 动态壁纸资源（后台「动态壁纸」上传的视频 / HTML），同样禁止执行 PHP
+    location ^~ /wallpapers/ {
+        location ~ \\.php\$ { return 403; }
+        expires 7d;
+        add_header Cache-Control "public";
+        try_files \$uri =404;
     }
 
     location / {

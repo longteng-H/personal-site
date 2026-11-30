@@ -36,8 +36,24 @@ if (!file_exists($activeFile) && count($files) > 0) {
 if (file_exists($activeFile)) {
     $data = json_decode(file_get_contents($activeFile), true);
     if (is_array($data) && count($data) > 0) {
-        $notes = $data;
+        // 只保留非空字符串，避免脏数据进入随机池
+        $notes = array_values(array_filter($data, function ($n) {
+            return is_string($n) && trim($n) !== '';
+        }));
     }
+}
+
+/* ?all=1：返回整个语料库，供前端做「洗牌袋」。
+   单句随机 + 只排除上一句，在 15 条的小库上点 5 次就有 37% 概率撞见重复
+   （10 万次模拟实测），洗牌袋能保证一轮之内绝不重复。 */
+if (isset($_GET['all']) && $_GET['all'] !== '0') {
+    echo json_encode([
+        'list'      => array_values($notes),
+        'speed'     => $config['speed'],
+        'active'    => $config['active'],
+        'available' => $files,
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
 }
 
 // 随机选一句（排除前一句，避免重复）

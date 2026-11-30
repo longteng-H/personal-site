@@ -65,23 +65,12 @@ $siteDesc = $options['description'] ?? '';
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="../data/config/favicon.ico">
   <title><?php echo $siteTitle; ?> - 博客</title>
-  <link rel="stylesheet" href="../static/css/style.css">
-  <link rel="stylesheet" href="../static/css/root.css">
+  <link rel="stylesheet" href="../static/css/style.css?v=88f950dce6">
+  <link rel="stylesheet" href="../static/css/root.css?v=fb0baba31d">
   <link rel="stylesheet" href="style.css">
-  <script>
-  (function() {
-    var m = document.cookie.match(/(?:^|;\s*)themeState=([^;]*)/);
-    if (m) document.documentElement.setAttribute('data-theme', m[1]);
-    fetch("../data/config/config.json").then(function(r){return r.json()}).then(function(c){
-      if(c.bgImage){document.documentElement.style.setProperty("--bg_image","url("+c.bgImage+")")}
-      if(c.bgBlur&&parseInt(c.bgBlur)>0){document.documentElement.style.setProperty("--bg_blur",parseInt(c.bgBlur)+"px");var a=(document.documentElement.getAttribute("data-theme")||"Light")==="Dark"?"rgba(30,30,30,0.6)":"rgba(255,255,255,0.55)";document.documentElement.style.setProperty("--item_bg_alpha",a)}
-      if(c.bgOverlayOpacity){document.documentElement.style.setProperty("--bg_overlay_opacity",c.bgOverlayOpacity)}
-      if(c.themeColor){document.documentElement.style.setProperty("--purple_text_color",c.themeColor);document.documentElement.style.setProperty("--gradient","linear-gradient(120deg,"+c.themeColor+","+c.themeColor+"88 30%,"+c.themeColor+"55 60%)")}
-      if(c.customCss){var s=document.createElement("style");s.textContent=c.customCss;document.head.appendChild(s)}
-      if(c.customHeadCode){var d=document.createElement("div");d.innerHTML=c.customHeadCode;while(d.firstChild)document.head.appendChild(d.firstChild)}
-    });
-  })();
-  </script>
+  <link rel="stylesheet" href="../static/css/skins.css?v=d34fca7c3e">
+  <link rel="stylesheet" href="../static/css/layouts.css?v=a8bc74e12e">
+  <script src="../static/js/theme.js?v=379d32198d"></script>
 </head>
 <body>
   <div class="zyyo-main">

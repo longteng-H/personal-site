@@ -100,7 +100,38 @@ html/data/
   "bgImage": "",
   "bgBlur": "0",
   "bgOverlayOpacity": "0.85",
-  "themeColor": "#c07050"
+  "themeColor": "#c07050",
+  "themeColorDark": "",
+  "bgSize": "",
+  "bgPosition": "",
+  "bgAttachment": "",
+  "itemBgAlpha": "",
+  "bgColorLight": "",
+  "bgColorDark": "",
+  "itemBgLight": "",
+  "itemBgDark": "",
+  "itemHoverLight": "",
+  "itemHoverDark": "",
+  "textColorLight": "",
+  "textColorDark": "",
+  "itemTextLight": "",
+  "itemTextDark": "",
+  "footerColorLight": "",
+  "footerColorDark": "",
+  "sectionTitleLight": "",
+  "sectionTitleDark": "",
+  "cardRadius": "",
+  "cardShadow": "",
+  "contentWidth": "",
+  "baseFontSize": "",
+  "fontFamily": "",
+  "uiSkin": "classic",
+  "glassOn": "",
+  "grainOn": "",
+  "motionOn": "",
+  "cardBorder": "",
+  "accentFollowSkin": "1",
+  "uiLayout": "default"
 }
 ```
 
@@ -137,9 +168,40 @@ html/data/
 | `customHeadCode` | string | `""` | 注入到 `<head>` 的自定义代码 |
 | `customCss` | string | `""` | 自定义 CSS 样式 |
 | `bgImage` | string | `""` | 背景图 URL |
-| `bgBlur` | number | `0` | 毛玻璃模糊像素 |
+| `bgBlur` | string | `""` | 毛玻璃模糊像素；**留空或 `0` = 跟随所选界面风格** |
 | `bgOverlayOpacity` | number | `0.85` | 遮罩不透明度 |
-| `themeColor` | string | `""` | 主题色（hex，如 `#c07050`） |
+| `themeColor` | string | `""` | 亮色主题色（hex，如 `#c07050`）；**仅当 `accentFollowSkin="0"` 时生效** |
+| `themeColorDark` | string | `""` | 暗色主题色；同上 |
+| `bgSize` | string | `""` | 背景填充方式：`cover`/`contain`/`100% 100%`/`auto` |
+| `bgPosition` | string | `""` | 背景对齐：`center`/`top`/`bottom`/`left`/`right` |
+| `bgAttachment` | string | `""` | 背景滚动：`fixed`/`scroll` |
+| `itemBgAlpha` | string | `""` | 毛玻璃卡片透明度（0~1）；**留空 = 跟随所选界面风格** |
+| `bgColorLight` / `bgColorDark` | string | `""` | 页面底色（亮/暗） |
+| `itemBgLight` / `itemBgDark` | string | `""` | 卡片背景（亮/暗） |
+| `itemHoverLight` / `itemHoverDark` | string | `""` | 悬停/边框色（亮/暗） |
+| `textColorLight` / `textColorDark` | string | `""` | 正文颜色（亮/暗） |
+| `itemTextLight` / `itemTextDark` | string | `""` | 卡片正文色（亮/暗） |
+| `footerColorLight` / `footerColorDark` | string | `""` | 辅助文字色（亮/暗） |
+| `sectionTitleLight` / `sectionTitleDark` | string | `""` | 区块标题色（亮/暗） |
+| `cardRadius` | string | `""` | 卡片圆角 px；**留空 = 跟随所选界面风格** |
+| `cardShadow` | string | `""` | 卡片阴影：`soft`/`medium`/`strong`；**留空 = 跟随所选界面风格** |
+| `contentWidth` | string | `""` | 内容区最大宽度 px（默认 1200） |
+| `baseFontSize` | string | `""` | 基础字号 px（默认 16） |
+| `fontFamily` | string | `""` | 字体预设：`system`/`hei`/`kai`/`serif`/`mono` |
+
+| `uiSkin` | string | `classic` | 界面风格：`classic` / `paper` / `nocturne` / `brutalist` |
+| `glassOn` | string | `""` | 毛玻璃总开关：`""` 跟随风格 / `1` 开 / `0` 关 |
+| `grainOn` | string | `""` | 颗粒噪点叠加层：`""` 跟随风格 / `1` 开 / `0` 关 |
+| `motionOn` | string | `""` | 界面动效：`""` 开启 / `0` 关闭 |
+| `cardBorder` | string | `""` | 卡片描边：`""` 跟随风格 / `none` / `hairline`(1px) / `solid`(2px) |
+| `accentFollowSkin` | string | `1` | 强调色策略：`1` 跟随风格（推荐）/ `0` 使用自定义 `themeColor` |
+| `uiLayout` | string | `default` | 界面**布局**：`default`(原版) / `rail`(侧轨) / `gazette`(杂志) / `poster`(海报)；与 `uiSkin` 正交，可任意组合 |
+
+> 上表新增字段全部为「留空 = 使用默认值」；由 `static/js/theme.js` 读取并注入为 `--x_*` 等 CSS 变量。
+>
+> **优先级**：后台填写的值 > 皮肤自带默认值 > `root.css` 基础默认值。
+> 因此除强调色外，所有可调项**留空即跟随所选风格**，填值才强制覆盖。
+> 详见 `THEME_GUIDE.md` 第三节「界面风格（皮肤系统）」。
 
 > 头部 `avatar.*` 和 `frame.*` 由后端自动检测，优先级高于 `avatarPath`。
 
@@ -333,3 +395,24 @@ B 站用户数据缓存（API 自动管理）。
   "updated_at": 1721800000
 }
 ```
+
+---
+
+## 11. 最近在做 `data/now/now.json`
+
+首页标题下方「最近在做」状态条的数据源，纯手写文件，改完刷新即生效。
+
+```json
+{
+  "updated": "2026-11-07",
+  "items": [
+    { "label": "在做", "text": "个人站改版 · 主题系统与布局" },
+    { "label": "在写", "text": "技术笔记与生活随笔" }
+  ]
+}
+```
+
+- `label` 可留空，只显示 `text`
+- `text` 为空白的条目会被 `get-now.php` 过滤掉
+- 整个文件缺失或 JSON 损坏 → 首页那条状态条直接不显示（不会报错）
+- 想换成「在学 / 在听」等任意前缀，改 `label` 即可

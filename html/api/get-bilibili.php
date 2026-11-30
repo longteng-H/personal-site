@@ -25,20 +25,29 @@ if ($cache && isset($cache['updated_at']) && time() - $cache['updated_at'] < CAC
     respond($cache);
 }
 
-function httpGet($url, $timeout = 5) {
+// CA 根证书包：全站共用一份，放在 data/github/（含 token 被 deny，外部访问不到）
+$caFile = __DIR__ . '/../data/github/cacert.pem';
+
+function httpGet($url, $timeout = 8) {
+    global $caFile;
     $ch = curl_init($url);
-    curl_setopt_array($ch, [
+    $opts = [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT => $timeout,
         CURLOPT_HTTPHEADER => [
             'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
             'Referer: https://space.bilibili.com/',
         ],
-    ]);
+    ];
+    // Windows 版 PHP 自带 curl 没有根证书，不加会 errno 60（SSL 握手直接失败）
+    if (file_exists($caFile)) $opts[CURLOPT_CAINFO] = $caFile;
+
+    curl_setopt_array($ch, $opts);
     $body = curl_exec($ch);
     $errno = curl_errno($ch);
+    $code  = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
-    if ($errno !== 0 || $body === false) return null;
+    if ($errno !== 0 || $body === false || $code !== 200) return null;
     return json_decode($body, true);
 }
 
@@ -57,13 +66,18 @@ function updateStats() {
         }
     }
 
-    return [
+    $stats = [
         'follower'    => (int)($cd['card']['fans'] ?? 0),
         'video_count' => (int)($cd['archive_count'] ?? 0),
         'like_num'    => (int)($cd['like_num'] ?? 0),
         'last_update' => $lastUpdate,
         'updated_at'  => time(),
     ];
+
+    // 接口偶尔返回空壳（code=0 但 data 为空），全 0 视为失败，避免把好缓存刷没
+    if ($stats['follower'] === 0 && $stats['video_count'] === 0) return null;
+
+    return $stats;
 }
 
 $data = updateStats();

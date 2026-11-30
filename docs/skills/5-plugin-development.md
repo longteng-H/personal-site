@@ -210,29 +210,58 @@ fetch("./api/get-friends.php")
 假设你想添加一个 "项目" 页面。
 
 1. 创建 `html/projects/index.html`
-2. 复制其他子页面的配置加载内联 script（gallery/index.html 头部的 script）
+2. 在 `<head>` 引入全站主题加载器（一行即可，无需复制长脚本）：
+   ```html
+   <script src="../static/js/theme.js" data-title-suffix="项目"></script>
+   ```
+   > `data-title-suffix` 可选，会拼成「站点标题 - 项目」。
 3. 创建 `html/api/get-projects.php` API
 4. 创建 `html/data/projects/projects.json` 数据文件
 5. 更新 `data/config/config.json` 中的站点卡片链接
 
-**子页面配置加载必须包含的步骤：**
+**说明：** 主题相关逻辑（标题、favicon、背景、配色、皮肤、圆角、字体、自定义 CSS/Head）
+已全部收敛到 `static/js/theme.js`，新页面**只需引入该脚本一行**，
+它会自动推导站点根路径并应用全部后台设置。修改主题逻辑时只需改这一处。
 
-```javascript
-fetch("../data/config/config.json").then(function(r){return r.json()}).then(function(c){
-  if(c.title) document.title = c.title + " - 你的页面名";
-  if(c.favicon) document.getElementById("siteFavicon").href = c.favicon;
-  if(c.bgImage) { /* 设置背景图 */ }
-  if(c.bgBlur && parseInt(c.bgBlur) > 0) { /* 开启毛玻璃 */ }
-  if(c.bgOverlayOpacity) { /* 设置遮罩 */ }
-  if(c.themeColor) { /* 设置主题色 */ }
-  if(c.customCss) { /* 注入自定义 CSS */ }
-  if(c.customHeadCode) { /* 注入自定义 Head 代码 */ }
-});
-```
+> 新页面还需在 `<head>` 里引入 `static/css/skins.css`（放在 `root.css` **之后**），
+> 否则该页会忽略皮肤、只显示基础样式。
 
 ---
 
-## 四、文件上传约定
+## 四、后台设置页的界面约定
+
+> 「外观与主题」分组下现在是 **界面布局 / 界面风格 / 背景设置 / 主题与样式** 四个区块。
+> 其中「界面布局」复用「界面风格」的 `.skin-grid` / `.skin-card` 卡片样式，
+> 只把预览图从色卡（`.skin-prev-card`）换成结构线框图（`.ly-wire-*`）。
+> 新增布局时，`$layoutOptions` 里每条要给出 `wire`＝线框图方块数量，
+> 并在同文件的 `<style>` 里补一段 `#homepage-config-form .ly-wire-<key>` 声明网格位置。
+
+后台设置页 `config.php` 经过 v1.2 重做，新增设置项时请遵循：
+
+1. **补齐 CSS 变量**：`typecho/admin/css/style.css` 是压缩的单行文件、颜色全部写死，
+   **没有定义** `--bg` / `--border` / `--primary` / `--text` / `--gray`。
+   插件必须在自己的 `<style>` 里补齐这五个变量（当前在 `#homepage-config-form` 作用域内声明），
+   否则 `background: var(--bg)`、`border: 1px solid var(--border)` 这类写法会**静默失效**（卡片变透明）。
+2. **分区分组**：14 个 `.section-card` 按 5 个 `.hp-group-head` 组组织，带 `id` 锚点：
+
+   | 组 | 锚点 | 包含区块 |
+   |----|------|----------|
+   | 基础信息 | `#g-basic` | 基本信息 / 个人介绍 / 头像与显示控制 |
+   | 首页内容 | `#g-home` | 语录与 API / 站点卡片 / 公告管理 / 技能管理 |
+   | 外观与主题 | `#g-look` | **界面风格** / 背景设置 / 主题与样式 |
+   | 数据管理 | `#g-data` | 左侧站点 / 相册管理 / 百宝箱 / 百宝箱装饰 |
+   | 高级 | `#g-adv` | 高级设置（自定义 Head / 自定义 CSS） |
+
+3. **导航与保存条**：`.hp-nav` 置顶吸顶（`IntersectionObserver` 高亮当前组），
+   `.hp-savebar` 底部吸底。新增分组时需同步往 `.hp-nav` 加锚点链接。
+4. **注意区分两种保存按钮**：「公告编辑」区块里那个内联的「保存修改」是它自己的表单提交按钮，
+   **不是**页面级保存，别误删。
+5. **同步四处**：新增一套皮肤要在 `skins.css`、`theme.js`、插件 `config.php` 的 `$skinOptions`、
+   `login.php` 的 `$_skinWhitelist`/`$_skinDefs` 同时登记。
+
+---
+
+## 五、文件上传约定
 
 | 上传类型 | 存储目录 | 文件名规则 | 支持格式 |
 |---------|---------|-----------|---------|
@@ -247,7 +276,7 @@ fetch("../data/config/config.json").then(function(r){return r.json()}).then(func
 
 ---
 
-## 五、Typecho 集成说明
+## 六、Typecho 集成说明
 
 ### 博客前端模板
 
@@ -281,7 +310,7 @@ $db = Db::get();
 
 ---
 
-## 六、开发注意事项
+## 七、开发注意事项
 
 1. **安全性**：所有 POST 请求必须调用 `$security->protect()` 防止 CSRF
 2. **路径处理**：始终使用 `Plugin::dataDir()` 获取数据目录，不硬编码路径

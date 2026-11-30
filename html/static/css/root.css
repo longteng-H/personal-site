@@ -1,70 +1,108 @@
-/* 亚克力模糊相关变量（默认纯色，无模糊） */
+/* ==========================================================================
+   主题变量系统
+   - 所有可调项都通过 --x_* 变量接入（由 static/js/theme.js 注入后台设置值）
+   - 未设置时回退到下方默认值，保证默认外观与原来完全一致
+   ========================================================================== */
+
+/* 亚克力模糊 / 背景图 / 字体 */
 html {
   --bg_image: none;
+  --bg_size: cover;
+  --bg_position: center;
+  --bg_attachment: fixed;
   --bg_blur: 0px;
   --bg_overlay_opacity: 0.85;
+  --glass_pct: var(--x_glass_pct, 55%);
   --item_bg_alpha: var(--item_bg_color);
+  /* 字体（后台「主题与样式」选字体时由 theme.js 覆盖） */
+  --font_family: "body", "Microsoft YaHei", sans-serif;
+
+  /* ---- UI 效果层（由 theme.js 写入 html.grain-on / html.no-motion 开启，见 skins.css） ---- */
+  --grain_opacity: 0.045;   /* 颗粒噪点浓度 */
+
+  /* ---- z-index 规范表（替代散落的 9999 之类魔法数字） ---- */
+  --z_bg: -1;
+  --z_content: 1;
+  --z_sticky: 60;
+  --z_overlay: 9998;
+  --z_modal: 99999;
+  --z_loader: 999999;
 }
 
+/* 亮色主题颜色 */
 html {
-  --main_bg_color: #f5f5f0;
-  --main_text_color: #222222;
-  --gradient: linear-gradient(120deg, #e8855e, #f0a070 30%, #f5c8a0 60%);
-  --purple_text_color: #c07050;
+  --main_bg_color: var(--x_bg_light, #f5f5f0);
+  --main_text_color: var(--x_text_light, #222222);
+  --theme_c: var(--x_theme_light, #c07050);
+  --purple_text_color: var(--theme_c);
+  --gradient: linear-gradient(120deg,
+      var(--theme_c),
+      color-mix(in srgb, var(--theme_c) 70%, #ffffff) 30%,
+      color-mix(in srgb, var(--theme_c) 45%, #ffffff) 60%);
   --text_bg_color: #f0e8e0;
-  --item_bg_color: #ffffff;
-  --item_hover_color: #f0ece8;
-  --item_left_title_color: #222222;
-  --item_left_text_color: #666666;
-  --footer_text_color: #888888;
+  --item_bg_color: var(--x_item_bg_light, #ffffff);
+  --item_hover_color: var(--x_hover_light, #f0ece8);
+  --item_left_title_color: var(--main_text_color);
+  --item_left_text_color: var(--x_item_text_light, #666666);
+  --footer_text_color: var(--x_footer_light, #888888);
   --left_tag_item: #e8e4e0;
   --card_filter: 0px;
   --back_filter: 0px;
   --back_filter_color: rgba(0, 0, 0, 0.15);
   --fill: #333333;
-  --section_title_color: #000000;
+  --section_title_color: var(--x_section_title_light, #000000);
 }
 
+/* 开启毛玻璃时：卡片底色 = 「卡片色」的半透明版
+   （注意用 --item_bg_color 而不是 --main_bg_color：后者会让卡片与页面底色融成一片，
+     没有背景图时卡片就完全看不见了。用卡片色则无论有没有背景图都成立。） */
+html.glass-on {
+  --item_bg_alpha: color-mix(in srgb, var(--item_bg_color) var(--glass_pct), transparent);
+}
+
+/* 暗色主题颜色 */
 html[data-theme="Dark"] {
-  --main_bg_color: #121212;
-  --main_text_color: #ececec;
-  --gradient: linear-gradient(120deg, #e8855e, #e07050 30%, #d08060 60%);
-  --purple_text_color: #e8855e;
+  --main_bg_color: var(--x_bg_dark, #121212);
+  --main_text_color: var(--x_text_dark, #ececec);
+  --theme_c: var(--x_theme_dark, #e8855e);
   --text_bg_color: #2a201c;
-  --item_bg_color: #1e1e1e;
-  --item_hover_color: #2a2a2a;
-  --item_left_title_color: #ececec;
-  --item_left_text_color: #999999;
-  --footer_text_color: #666666;
+  --item_bg_color: var(--x_item_bg_dark, #1e1e1e);
+  --item_hover_color: var(--x_hover_dark, #2a2a2a);
+  --item_left_title_color: var(--main_text_color);
+  --item_left_text_color: var(--x_item_text_dark, #999999);
+  --footer_text_color: var(--x_footer_dark, #666666);
   --left_tag_item: #2a2a2a;
   --card_filter: 0px;
   --back_filter: 0px;
   --back_filter_color: rgba(0, 0, 0, 0.6);
   --fill: #dddddd;
-  --section_title_color: #e0e0e0;
-  --cb: #1b1f230a;
-  --ce: #161b22;
-  --c0: #161b22;
+  --section_title_color: var(--x_section_title_dark, #e0e0e0);
+  --cb: transparent;
+  --ce: color-mix(in srgb, var(--main_text_color) 7%, transparent);
+  --c0: color-mix(in srgb, var(--main_text_color) 7%, transparent);
   --c1: #01311f;
   --c2: #034525;
   --c3: #0f6d31;
   --c4: #00c647;
-  --cs0: #f3e8ff;
-  --cs1: #d8b4fe;
-  --cs2: #c084fc;
-  --cs3: #a855f7;
 }
 
+/* GitHub 贡献图 / 贪吃蛇颜色（亮色）
+   - 空格子（--ce / --c0）改成极淡的文本色而不是 GitHub 灰：
+     数据少的时候 371 个灰格子会连成一大块灰板，看起来像"没内容"；
+     压到 6% 后只留下很轻的点阵质感，有提交的绿点才凸显出来。
+   - 蛇身与进度条（--cs0~3）原来写死紫色 #f3e8ff→#7c3aed，
+     是全站唯一一组冷色，与暖白底 + 砖橙强调色完全打架。
+     改成从 --theme_c 派生的四级色阶 —— 换主题色 / 换皮肤时自动跟着走。 */
 html {
-  --cb: #1b1f230a;
-  --ce: #ebedf0;
-  --c0: #ebedf0;
+  --cb: transparent;
+  --ce: color-mix(in srgb, var(--main_text_color) 4%, transparent);
+  --c0: color-mix(in srgb, var(--main_text_color) 4%, transparent);
   --c1: #9be9a8;
   --c2: #40c463;
   --c3: #30a14e;
   --c4: #216e39;
-  --cs0: #f3e8ff;
-  --cs1: #d8b4fe;
-  --cs2: #a855f7;
-  --cs3: #7c3aed;
+  --cs0: color-mix(in srgb, var(--theme_c) 26%, transparent);
+  --cs1: color-mix(in srgb, var(--theme_c) 52%, transparent);
+  --cs2: color-mix(in srgb, var(--theme_c) 74%, transparent);
+  --cs3: var(--theme_c);
 }

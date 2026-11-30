@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script>document.documentElement.dataset.theme=(document.cookie.match(/(?:^| )themeState=([^;]*)/)||[])[1]||"Light"</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="../../data/config/favicon.ico">
+<title>时间戳转换</title>
+<script src="../../static/js/theme.js?v=379d32198d" data-title-suffix="时间戳转换"></script>
+<link rel="stylesheet" href="../../static/css/root.css?v=fb0baba31d">
+<link rel="stylesheet" href="../../static/css/skins.css?v=d34fca7c3e">
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--main_bg_color); font-family: "Ubuntu-Regular", "Microsoft YaHei", sans-serif }
+  .wrap {
+    max-width: 760px; margin: 0 auto; padding: 28px 20px;
+    --t-body: color-mix(in srgb, var(--main_text_color) 82%, var(--main_bg_color));
+    --t-mute: color-mix(in srgb, var(--main_text_color) 64%, var(--main_bg_color));
+    --t-link: color-mix(in srgb, var(--purple_text_color) 72%, var(--main_text_color));
+  }
+  html[data-theme="Dark"] .wrap { --t-link: color-mix(in srgb, var(--purple_text_color) 90%, var(--main_text_color)) }
+  .back-link { display: inline-flex; align-items: center; gap: 5px; color: var(--t-mute); text-decoration: none; font-size: 13px; margin-bottom: 14px; transition: color .2s }
+  .back-link:hover { color: var(--t-link) }
+  h1 { font-size: 26px; font-weight: 700; line-height: 1.3; color: var(--main_text_color); margin: 0 0 6px }
+  .subtitle { font-size: 13px; color: var(--t-mute); margin: 0 0 22px }
+
+  .now {
+    background: var(--item_bg_color); border: 1px solid var(--item_hover_color);
+    border-radius: 12px; padding: 16px 18px; margin-bottom: 18px;
+  }
+  .now-label { font-size: 12px; color: var(--t-mute); margin-bottom: 8px }
+  .now-row { display: flex; flex-wrap: wrap; gap: 22px }
+  .now-item b { display: block; font-size: 20px; font-weight: 700; color: var(--main_text_color); font-family: Consolas, Menlo, monospace }
+  .now-item span { font-size: 12px; color: var(--t-mute) }
+
+  .card {
+    background: var(--item_bg_color); border: 1px solid var(--item_hover_color);
+    border-radius: 12px; padding: 16px 18px; margin-bottom: 14px;
+  }
+  .card h2 { font-size: 14px; font-weight: 700; color: var(--main_text_color); margin: 0 0 12px }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+  input[type="text"], input[type="datetime-local"] {
+    flex: 1; min-width: 180px; padding: 9px 12px; border-radius: 9px;
+    border: 1px solid var(--item_hover_color); background: var(--main_bg_color);
+    color: var(--main_text_color); font-size: 14px; font-family: inherit; outline: none;
+    transition: border-color .2s;
+  }
+  input:focus { border-color: var(--t-link) }
+  button {
+    padding: 9px 18px; border-radius: 9px; border: 1px solid var(--item_hover_color);
+    background: var(--main_bg_color); color: var(--main_text_color);
+    font-size: 14px; font-family: inherit; cursor: pointer; transition: all .18s; white-space: nowrap;
+  }
+  button:hover { border-color: var(--t-link); color: var(--t-link) }
+  button.primary { background: var(--t-link); border-color: var(--t-link); color: var(--main_bg_color) }
+  button.primary:hover { opacity: .88; color: var(--main_bg_color) }
+  .out { margin-top: 12px; font-size: 13px; color: var(--t-body); font-family: Consolas, Menlo, monospace; word-break: break-all; line-height: 1.8 }
+  .out .k { color: var(--t-mute); font-family: inherit; margin-right: 6px }
+  .out em { font-style: normal; color: var(--t-link) }
+  .hint { font-size: 12px; color: var(--t-mute); margin-top: 10px }
+  @media (max-width: 600px) { h1 { font-size: 22px } .now-item b { font-size: 17px } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back-link" href="../../treasure/?tab=tools">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    工具箱
+  </a>
+  <h1>时间戳转换</h1>
+  <p class="subtitle">时间戳与日期时间互转。自动识别秒和毫秒，本地时区 Asia/Shanghai</p>
+
+  <div class="now">
+    <div class="now-label">当前时间</div>
+    <div class="now-row">
+      <div class="now-item"><b id="nowText">--</b><span>本地时间</span></div>
+      <div class="now-item"><b id="nowSec">--</b><span>秒级时间戳</span></div>
+      <div class="now-item"><b id="nowMs">--</b><span>毫秒级时间戳</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>时间戳 → 日期</h2>
+    <div class="row">
+      <input type="text" id="tsInput" placeholder="例如 1794115200 或 1794115200000" spellcheck="false">
+      <button class="primary" onclick="tsToDate()">转换</button>
+      <button onclick="useNow()">用当前</button>
+    </div>
+    <div class="out" id="tsOut"></div>
+  </div>
+
+  <div class="card">
+    <h2>日期 → 时间戳</h2>
+    <div class="row">
+      <input type="datetime-local" id="dateInput" step="1">
+      <button class="primary" onclick="dateToTs()">转换</button>
+    </div>
+    <div class="out" id="dateOut"></div>
+    <div class="hint">按本地时区解析，输出同时给出秒和毫秒两种</div>
+  </div>
+</div>
+
+<script>
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+function fmtDate(d) {
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+    ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+}
+
+function tick() {
+  var d = new Date();
+  document.getElementById('nowText').textContent = fmtDate(d);
+  document.getElementById('nowSec').textContent = Math.floor(d.getTime() / 1000);
+  document.getElementById('nowMs').textContent = d.getTime();
+}
+
+function tsToDate() {
+  var raw = document.getElementById('tsInput').value.trim();
+  var out = document.getElementById('tsOut');
+  if (!raw) { out.innerHTML = '<span class="k">请输入时间戳</span>'; return; }
+  if (!/^\d+$/.test(raw)) { out.innerHTML = '<span class="k">只能填数字</span>'; return; }
+
+  var num = parseInt(raw, 10);
+  var ms = raw.length >= 13 ? num : num * 1000;
+  var d = new Date(ms);
+  if (isNaN(d.getTime())) { out.innerHTML = '<span class="k">不是有效时间戳</span>'; return; }
+
+  out.innerHTML =
+    '<div><span class="k">本地</span><em>' + fmtDate(d) + '</em></div>' +
+    '<div><span class="k">UTC</span>' + d.toISOString() + '</div>' +
+    '<div><span class="k">识别为</span>' + (raw.length >= 13 ? '毫秒' : '秒') + '</div>' +
+    '<div><span class="k">距今</span>' + humanize(d.getTime() - Date.now()) + '</div>';
+}
+
+function humanize(diff) {
+  var past = diff < 0;
+  var s = Math.abs(Math.floor(diff / 1000));
+  var parts = [];
+  var d1 = Math.floor(s / 86400); if (d1) { parts.push(d1 + ' 天'); s -= d1 * 86400; }
+  var h = Math.floor(s / 3600); if (h) { parts.push(h + ' 小时'); s -= h * 3600; }
+  var m = Math.floor(s / 60); if (m) { parts.push(m + ' 分'); s -= m * 60; }
+  if (!parts.length) parts.push(s + ' 秒');
+  return (past ? '早于现在 ' : '晚于现在 ') + parts.join(' ');
+}
+
+function dateToTs() {
+  var v = document.getElementById('dateInput').value;
+  var out = document.getElementById('dateOut');
+  if (!v) { out.innerHTML = '<span class="k">请选择一个日期时间</span>'; return; }
+  var d = new Date(v);
+  if (isNaN(d.getTime())) { out.innerHTML = '<span class="k">日期无效</span>'; return; }
+  out.innerHTML =
+    '<div><span class="k">秒</span><em>' + Math.floor(d.getTime() / 1000) + '</em></div>' +
+    '<div><span class="k">毫秒</span><em>' + d.getTime() + '</em></div>' +
+    '<div><span class="k">本地</span>' + fmtDate(d) + '</div>' +
+    '<div><span class="k">UTC</span>' + d.toISOString() + '</div>';
+}
+
+function useNow() {
+  document.getElementById('tsInput').value = Math.floor(Date.now() / 1000);
+  tsToDate();
+}
+
+function nowToInput() {
+  var d = new Date();
+  document.getElementById('dateInput').value =
+    d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+    'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+}
+
+tick();
+setInterval(tick, 1000);
+nowToInput();
+</script>
+</body>
+</html>

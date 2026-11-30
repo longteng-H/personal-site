@@ -61,11 +61,31 @@
   "bgBlur": "0",
   "bgOverlayOpacity": "0.85",
   "themeColor": "#c07050",
+  "themeColorDark": "",
+  "bgSize": "",
+  "bgPosition": "",
+  "bgAttachment": "",
+  "itemBgAlpha": "",
+  "bgColorLight": "", "bgColorDark": "",
+  "itemBgLight": "", "itemBgDark": "",
+  "itemHoverLight": "", "itemHoverDark": "",
+  "textColorLight": "", "textColorDark": "",
+  "itemTextLight": "", "itemTextDark": "",
+  "footerColorLight": "", "footerColorDark": "",
+  "sectionTitleLight": "", "sectionTitleDark": "",
+  "cardRadius": "", "cardShadow": "", "contentWidth": "", "baseFontSize": "", "fontFamily": "",
+  "uiSkin": "classic", "glassOn": "", "grainOn": "", "motionOn": "", "cardBorder": "", "accentFollowSkin": "1",
+  "uiLayout": "default",
   "favicon": "data/config/favicon.ico"
 }
 ```
 
 > 所有字段均有默认值，JSON 文件中缺失的字段会回退到默认值。
+>
+> v1.2 新增的界面风格字段：`uiSkin`、`glassOn`、`grainOn`、`motionOn`、`cardBorder`、`accentFollowSkin`。
+> v1.3 新增的界面布局字段：`uiLayout`（`default` / `rail` / `gazette` / `poster`），
+> 与 `uiSkin` 相互正交，前端由 `theme.js` 写入 `html[data-layout="…"]`。
+> `bgBlur` 的默认值已由 `"0"` 改为 `""`（空 = 跟随所选皮肤）。
 
 ---
 
@@ -347,6 +367,54 @@
 
 - 使用 Bilibili 公开 API 获取用户卡片数据
 - `last_update` 通过媒体列表 API 获取
+
+---
+
+## 13. 获取最新文章 `get-posts.php`
+
+**路径**: `/api/get-posts.php?limit=5`
+**方法**: GET
+**参数**: `limit` 1–20，默认 5
+**数据源**: 直读 `typecho/usr/typecho.db`（只取 `type=post` + `status=publish` + 无密码）
+
+```json
+[
+  {
+    "cid": 3,
+    "title": "CSS 网格布局完全指南",
+    "date": "2026-07-18",
+    "md": "07-18",
+    "year": "2026",
+    "category": "技术",
+    "url": "./blog/post.php?cid=3"
+  }
+]
+```
+
+- 首页「最近」区块（5 条）与侧栏「最近文章」（3 条）共用此接口
+- 数据库缺失 / 查询失败时返回 `[]`，前端据此隐藏整块，不留空框
+- ⚠ `typecho_metas.order` 是 SQLite 保留字，SQL 里必须写成 `m."order"`，否则整条语句语法报错
+
+---
+
+## 14. 获取「最近在做」 `get-now.php`
+
+**路径**: `/api/get-now.php`
+**方法**: GET
+**数据源**: `data/now/now.json`
+
+```json
+{
+  "updated": "2026-11-07",
+  "items": [
+    { "label": "在做", "text": "个人站改版 · 主题系统与布局" }
+  ]
+}
+```
+
+- 文件缺失或格式损坏时返回 `{ "updated": "", "items": [] }`
+- `text` 为空白的条目会被过滤掉
+- 前端渲染成首屏标题下方的一行状态条，`items` 为空则整条隐藏
 
 ---
 

@@ -13,6 +13,7 @@ if (file_exists($configFile)) {
 }
 
 // 尝试读缓存
+$cache = null;
 if (file_exists($cacheFile)) {
     $cache = json_decode(file_get_contents($cacheFile), true);
     if ($cache && isset($cache['updated'], $cache['repos']) && time() - $cache['updated'] < $cacheTtl) {
@@ -35,7 +36,7 @@ if ($token === '') {
 
 $url = 'https://api.github.com/user/repos?sort=updated&per_page=100&type=public';
 $ch = curl_init($url);
-curl_setopt_array($ch, [
+$opts = [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => [
         'Authorization: Bearer ' . $token,
@@ -43,13 +44,22 @@ curl_setopt_array($ch, [
         'Accept: application/vnd.github.v3+json',
     ],
     CURLOPT_TIMEOUT => 15,
-]);
+];
+// Windows 版 PHP 默认没有 CA 根证书，不加这句 GitHub 会直接 errno 60（SSL verify failed）
+$caFile = __DIR__ . '/../data/github/cacert.pem';
+if (file_exists($caFile)) $opts[CURLOPT_CAINFO] = $caFile;
+curl_setopt_array($ch, $opts);
 
 $body = curl_exec($ch);
 $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 curl_close($ch);
 
 if ($httpCode !== 200 || !$body) {
+    // 请求失败时降级返回旧缓存（哪怕已过期），总比给前端一个空列表好
+    if ($cache && isset($cache['repos']) && count($cache['repos']) > 0) {
+        echo json_encode($cache['repos'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     echo json_encode([]);
     exit;
 }

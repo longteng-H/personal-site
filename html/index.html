@@ -8,8 +8,11 @@
   <link rel="icon" href="./data/config/favicon.ico" id="siteFavicon">
   <meta name="description" content="写代码、写字、写下思考" id="siteDesc">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <link rel="stylesheet" href="./static/css/style.css">
-  <link rel="stylesheet" href="./static/css/root.css">
+  <script src="./static/js/theme.js?v=379d32198d"></script>
+  <link rel="stylesheet" href="./static/css/style.css?v=88f950dce6">
+  <link rel="stylesheet" href="./static/css/root.css?v=fb0baba31d">
+  <link rel="stylesheet" href="./static/css/skins.css?v=d34fca7c3e">
+  <link rel="stylesheet" href="./static/css/layouts.css?v=a8bc74e12e">
 </head>
 
 <body>
@@ -44,6 +47,11 @@
         <span class="left-tag-item">阅读</span>
         <span class="left-tag-item">骑行</span>
         <span class="left-tag-item">摄影</span>
+      </div>
+
+      <div class="left-div left-recent" id="leftRecentWrap" hidden>
+        <div class="left-sites-title">最近文章</div>
+        <div class="left-recent-list" id="leftRecentList"></div>
       </div>
 
       <div class="left-div left-sites">
@@ -115,6 +123,7 @@
             </g>
           </svg>
         </div>
+        <div class="snake-meta" id="snakeMeta"></div>
       </header>
 
       <!-- Quotes -->
@@ -123,9 +132,15 @@
         <button class="quotes-btn" id="quotesBtn">⟳ 换一句</button>
       </div>
 
+      <!-- Now：最近在做 -->
+      <div class="now-bar" id="nowBar" hidden>
+        <span class="now-bar-label">最近在做</span>
+        <div class="now-bar-items" id="nowBarItems"></div>
+      </div>
+
       <content>
         <!-- Sites -->
-        <div class="title">
+        <div class="title" data-sec="sites">
           <svg viewBox="0 0 1024 1024"><path d="M629.333333 202.666667v213.333333h277.333334v448h-512v-213.333333h-277.333334v-448h512z m213.333334 277.333333h-213.333334v170.666667h-170.666666v149.333333h384v-320z m-277.333334-213.333333h-384v320h213.333334v-170.666667h170.666666v-149.333333z m0 213.333333h-106.666666v106.666667h106.666666v-106.666667z"></path></svg>
           sites
         </div>
@@ -139,7 +154,7 @@
               <img src="./static/img/i1.png" alt="">
             </div>
           </a>
-          <a class="projectItem" href="#">
+          <a class="projectItem" href="./gallery/">
             <div class="projectItemLeft">
               <h1>相册</h1>
               <p>镜头下的瞬间</p>
@@ -148,10 +163,10 @@
               <img src="./static/img/i2.png" alt="">
             </div>
           </a>
-          <a class="projectItem" href="#">
+          <a class="projectItem" href="./opensource/">
             <div class="projectItemLeft">
-              <h1>工具箱</h1>
-              <p>在线小工具合集</p>
+              <h1>开源</h1>
+              <p>我开源的代码与小工具</p>
             </div>
             <div class="projectItemRight">
               <img src="./static/img/i4.png" alt="">
@@ -168,8 +183,29 @@
           </a>
         </div>
 
+        <!-- Recent：最新文章 + 相册
+             这一块不再单加一节「最近」大标题 —— 它内部两栏已各有
+             「最新文章 / 相册」小标题，再套一层大标题只是把一个内容段
+             切成两段，视线要多跳一次。 -->
+        <div class="recent" id="recentWrap" hidden>
+          <div class="recent-col">
+            <div class="recent-head">
+              <span>最新文章</span>
+              <a href="./blog/">全部 →</a>
+            </div>
+            <div class="postList" id="postsContainer"></div>
+          </div>
+          <div class="recent-col">
+            <div class="recent-head">
+              <span>相册</span>
+              <a href="./gallery/">全部 →</a>
+            </div>
+            <div class="photoGrid" id="photoGrid"></div>
+          </div>
+        </div>
+
         <!-- Announcements -->
-        <div class="title">
+        <div class="title" data-sec="announce">
           <svg viewBox="0 0 1024 1024"><path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64z m-88.8 620.8l-124-147.2c-8.4-10-7-24.8 3-33.2 10-8.4 24.8-7 33.2 3l98.4 116.8 210.4-248c8.6-10.2 23.4-11.4 33.6-2.8 10.2 8.6 11.4 23.4 2.8 33.6L456.8 684.8c-8.6 10.2-23.4 11.4-33.6 2.8z"></path></svg>
           公告
         </div>
@@ -185,7 +221,7 @@
         </div>
 
         <!-- Skills -->
-        <div class="title">
+        <div class="title" data-sec="skills">
           <svg viewBox="0 0 1024 1024"><path d="M395.765333 586.570667h-171.733333c-22.421333 0-37.888-22.442667-29.909333-43.381334L364.768 95.274667A32 32 0 0 1 394.666667 74.666667h287.957333c22.72 0 38.208 23.018667 29.632 44.064l-99.36 243.882666h187.050667c27.509333 0 42.186667 32.426667 24.042666 53.098667l-458.602666 522.56c-22.293333 25.408-63.626667 3.392-54.976-29.28l85.354666-322.421333zM416.714667 138.666667L270.453333 522.581333h166.869334a32 32 0 0 1 30.933333 40.181334l-61.130667 230.954666 322.176-367.114666H565.312c-22.72 0-38.208-23.018667-29.632-44.064l99.36-243.882667H416.714667z"></path></svg>
           skills
         </div>
@@ -206,6 +242,9 @@
   </div>
 </body>
 
-<script src="./static/js/script.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="./static/js/wallpaper/engine.js?v=1f248bffbf"></script>
+<script src="./static/js/wallpaper/scenes/blackhole.js?v=ed3921435e"></script>
+<script src="./static/js/wallpaper/scenes/ink.js?v=26fbfe13fd"></script>
+<script src="./static/js/wallpaper/scenes/caustics.js?v=5009976449"></script>
+<script src="./static/js/script.js?v=ae0fab0466"></script>
 </html>

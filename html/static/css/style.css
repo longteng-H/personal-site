@@ -44,8 +44,8 @@ a:focus {
 
 body {
   min-height: 100vh;
-  font-family: "body", sans-serif;
-  background: var(--bg_image) center/cover fixed, var(--main_bg_color);
+  font-family: var(--font_family, "body", sans-serif);
+  background: var(--bg_image) var(--bg_position)/var(--bg_size) var(--bg_attachment), var(--main_bg_color);
   color: var(--main_text_color);
   transition: background 0.3s, color 0.3s;
   position: relative;
@@ -247,17 +247,22 @@ body::before {
   background-position: center;
   border-radius: 50%;
   border: 2px solid var(--fill);
+  /* 头像框 <img> 是绝对定位（top:-15%;left:-10%;width:120%），
+     这里必须自己有 position，否则参照系落到 body 上，
+     图片按整屏宽度放大（≤800px 手机上会撑出横向滚动条）。
+     左侧 .logo 一向正常，就是因为它有 position: relative。 */
+  position: relative;
 }
 
 .welcome {
-  font-size: 60px;
+  font-size: 3.75rem;
   font-weight: 800;
   margin: 20px 0;
   line-height: 1.1;
 }
 
 .description {
-  font-size: 20px;
+  font-size: 1.25rem;
   margin-top: 7px;
 }
 
@@ -427,7 +432,8 @@ body::before {
 
 /* === Snake Image === */
 .tanChiShe {
-  width: 85%;
+  /* 原来 85%：比下方卡片窄一截，右边缘对不齐。改成 100% 与正文同宽。 */
+  width: 100%;
   margin-top: 10px;
   position: relative;
 }
@@ -451,7 +457,7 @@ body::before {
 .title {
   display: flex;
   align-items: center;
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 800;
   margin: 24px 0 16px;
   transition: transform 0.3s;
@@ -914,4 +920,387 @@ footer {
   backdrop-filter: blur(var(--bg_blur));
   -webkit-backdrop-filter: blur(var(--bg_blur));
   background: var(--item_bg_alpha);
+}
+
+/* ==========================================================================
+   交互与可访问性增强层
+   --------------------------------------------------------------------------
+   只增加「键盘可见、鼠标无感」的反馈，以及按压 / 选中反馈；
+   不改动任何颜色、间距、布局，因此对所有皮肤（含 classic）都安全。
+   ========================================================================== */
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* 文本选中色跟随主题色 */
+::selection {
+  background: color-mix(in srgb, var(--purple_text_color) 30%, transparent);
+  color: var(--main_text_color);
+}
+
+/* 键盘焦点环：仅键盘操作时出现，鼠标点击不会留下难看的外框 */
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--purple_text_color);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* 按压反馈：模拟实体按键（script.js 在 .projectItem 上会加 .pressed） */
+.projectItem.pressed {
+  transform: scale(0.97);
+}
+
+.site-btn:active,
+.iconItem:active,
+.bulletin-item:active,
+.quotes-btn:active,
+.filter-bar button:active {
+  transform: scale(0.96);
+}
+
+/* 卡片类元素统一使用 GPU 友好的过渡属性，避免动画期间触发重排 */
+.projectItem,
+.site-btn,
+.bulletin-item,
+.iconItem {
+  will-change: transform;
+}
+
+/* ==========================================================================
+   首页内容模块（本轮新增）
+   - .now-bar     首屏「最近在做」状态条
+   - .recent      最新文章 + 相册 双栏
+   - .left-recent 侧栏「最近文章」
+   全部为新增类名，不改动任何既有选择器 → 对其它页面零影响。
+   ========================================================================== */
+
+/* 这些元素本身带 display，`hidden` 属性的 UA 样式会被压掉，必须显式声明 */
+.now-bar[hidden],
+.recent[hidden],
+.left-recent[hidden],
+.title[hidden] {
+  display: none !important;
+}
+
+/* --- 贪吃蛇下方的一行说明 --- */
+.snake-meta {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--item_left_text_color);
+  letter-spacing: 0.02em;
+}
+
+/* --- 最近在做 --- */
+.now-bar {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--item_bg_color);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.now-bar-label {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--theme_c);
+}
+
+.now-bar-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  min-width: 0;
+  color: var(--item_left_text_color);
+}
+
+.now-bar-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.now-bar-item b {
+  font-weight: 500;
+  color: var(--main_text_color);
+}
+
+/* --- 最新文章 + 相册 --- */
+.recent {
+  display: grid;
+  /* 原来 1.15 : 1，两栏几乎等宽 —— 左边 5 条文字、右边 9 张图一样重，
+     整页从上到下都是「等宽块」，没有起伏。改成 1.5 : 1：
+     文字流当主体、图片当配图，视觉上才有主次。 */
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 12px;
+  /* 上一版这里还有个「最近」大标题（margin: 24px 0 16px）。
+     标题删掉后，与上方 sites 卡片的间距靠这条补回来，
+     数值取标题的 margin-top，衔接比「标题 + 16px」更紧凑。 */
+  margin-top: 24px;
+  /* 两栏等高：文章条数与照片行数不可能刚好对齐，
+     顶对齐会让左右两张卡片底边参差，看着像没对齐。 */
+  align-items: stretch;
+}
+
+.recent-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 18px 6px;
+  border-radius: 10px;
+  background: var(--item_bg_color);
+}
+
+.recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--section_title_color);
+}
+
+.recent-head a {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--item_left_text_color);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.recent-head a:hover {
+  color: var(--theme_c);
+}
+
+/* --- 文章列表 --- */
+.postList {
+  display: flex;
+  flex-direction: column;
+}
+
+.post-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 2px;
+  border-top: 1px solid color-mix(in srgb, var(--main_text_color) 7%, transparent);
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+
+.post-item:first-child {
+  border-top: none;
+}
+
+.post-item-date {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--item_left_text_color);
+  font-variant-numeric: tabular-nums;
+}
+
+.post-item-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--main_text_color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+
+.post-item:hover .post-item-title {
+  color: var(--theme_c);
+}
+
+.post-item-cat {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 20px;
+  background: var(--item_hover_color);
+  font-size: 11px;
+  color: var(--item_left_text_color);
+}
+
+/* --- 相册缩略图 --- */
+.photoGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 4:3 而非 1:1：方形缩略图两行的高度会明显超过左边的 5 条文章，
+     把右侧卡片顶得比左侧高一截。改成横构图后两栏高度基本齐平。 */
+  align-content: start;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.photoGrid a {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--item_hover_color);
+}
+
+/* 第一张跨 2 列 2 行当主图，其余 5 张补满剩下 5 格（3×3 = 9 格）。
+   六张同尺寸小图排在一起，会和上方的文章列表一样"平"；
+   放大一张就有了视觉落点，也把「图片块」和「文字块」区分开。 */
+.photoGrid a:first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.photoGrid img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s;
+}
+
+.photoGrid a:hover img {
+  transform: scale(1.06);
+}
+
+/* --- 侧栏：最近文章 --- */
+.left-recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 4px;
+}
+
+.left-recent-item {
+  display: block;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--item_left_text_color);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+
+.left-recent-item:hover {
+  color: var(--theme_c);
+}
+
+@media (max-width: 860px) {
+  .recent {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ==========================================================================
+   动态壁纸层（static/js/wallpaper/）
+   --------------------------------------------------------------------------
+   只是 body 的第 0 个子元素，position:fixed + z-index:-1 + pointer-events:none：
+     · z-index 与 body::before（背景图遮罩，也是 -1）同级，
+       但 DOM 顺序在它之后 → 画在背景图之上、所有正文之下；
+     · 不占布局、不接事件、不参与任何布局计算，四套布局零影响；
+     · 宽高由 canvas 的像素缓冲决定（引擎按 dpr 写入），这里只管铺满视口。
+   亮色主题会换成焦散场景（同一个画布）；窄屏 / 后台标签页 / WebGL 不可用时
+   引擎会直接把它撤掉，这里不需要额外开关。
+   ========================================================================== */
+#wp-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  /* 单独提升为合成层，滚动时不让画布跟着重绘。
+     不能用 contain:strict —— 它含 size 包含，会让 fixed 元素尺寸塌成 0。 */
+  contain: layout paint;
+}
+
+#wp-layer canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+#wp-layer.is-on canvas {
+  opacity: 1;
+}
+
+/* 自定义壁纸（后台选「上传的视频 / HTML」时才存在）。
+   video 与 iframe 用同一套铺满规则：绝对定位铺满 #wp-layer，object-fit 裁切，
+   保证任何比例的视频都填满视口而不变形；iframe 内部怎么缩放是它自己的事。 */
+#wp-layer .wp-media {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  object-fit: cover;
+  object-position: 50% 50%;
+  background: transparent;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+#wp-layer.is-on .wp-media {
+  opacity: 1;
+}
+
+/* 用户要求减少动效：不做任何渐显动画（引擎本身已改为只画静帧） */
+html.no-motion #wp-layer canvas,
+html.no-motion #wp-layer .wp-media {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #wp-layer canvas,
+  #wp-layer .wp-media {
+    transition: none;
+  }
+}
+
+
+/* ==========================================================================
+   壁纸毛玻璃遮罩（暗色专用，后台「背景设置」开关）
+   --------------------------------------------------------------------------
+   为什么这么做：暗色下黑洞场景的高光会摊在正文底下，文字对比度不够。
+   模糊把高频细节抹平、半透明底色把整体压回暗部，正文就浮出来了。
+
+   ⚠ 关键取舍：不对 #wp-layer 用 backdrop-filter。
+     它是 z-index:-1 + contain:paint，能"看到"的只有 body 背景色（几乎纯色），
+     模糊它等于什么都没做。所以直接 blur 画布自己。
+
+   ⚠ blur 会让画布四周像素与透明混合 → 边缘发淡露出底色，
+     所以同时放大一点（scale）把边缘推到视口外，再用 overflow:hidden 裁掉。
+
+   三个变量由 theme.js 注入：--wp_scrim_blur / --wp_scrim_pct / --wp_scrim_scale
+   ========================================================================== */
+html[data-theme="Dark"].wp-scrim #wp-layer :is(canvas, .wp-media),
+html.wp-scrim-all.wp-scrim #wp-layer :is(canvas, .wp-media) {
+  filter: blur(var(--wp_scrim_blur, 18px));
+  transform: scale(var(--wp_scrim_scale, 1.08));
+  transform-origin: 50% 50%;
+}
+
+html[data-theme="Dark"].wp-scrim #wp-layer::after,
+html.wp-scrim-all.wp-scrim #wp-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--main_bg_color) var(--wp_scrim_pct, 35%), transparent);
 }

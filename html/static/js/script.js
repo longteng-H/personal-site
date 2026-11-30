@@ -36,6 +36,92 @@ function renderIntro(text) {
   return text.replace(/\*(.+?)\*/g, '<span class="purpleText">$1</span>');
 }
 
+/* ===== 轻量 Markdown 渲染 =====
+   原来公告正文靠 CDN 上的 marked.js，CDN 不通时 marked 未定义，
+   整块正文渲染失败 → 公告卡只剩一个标题，看起来像一大片空白。
+   这里改成自带的极简实现，覆盖后台公告里实际会用到的那几种语法：
+   标题 / 粗体 / 斜体 / 行内代码 / 引用 / 分割线 / 有序·无序列表 / 链接。
+   所有文本先转义再套标签，避免公告内容里的尖括号破坏结构。 */
+function mdEscape(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function mdInline(s) {
+  s = mdEscape(s);
+  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  return s;
+}
+
+function renderMarkdown(md) {
+  var lines = String(md || "").replace(/\r\n?/g, "\n").split("\n");
+  var html = "";
+  var list = null;
+  var para = [];
+
+  function flushPara() {
+    if (!para.length) return;
+    html += "<p>" + mdInline(para.join(" ")) + "</p>";
+    para = [];
+  }
+  function flushList() {
+    if (!list) return;
+    var lis = "";
+    for (var i = 0; i < list.items.length; i++) lis += "<li>" + mdInline(list.items[i]) + "</li>";
+    html += "<" + list.tag + ">" + lis + "</" + list.tag + ">";
+    list = null;
+  }
+
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    var m;
+
+    if (!line) { flushPara(); flushList(); continue; }
+
+    if ((m = line.match(/^(#{1,4})\s+(.*)$/))) {
+      flushPara(); flushList();
+      var lv = Math.min(m[1].length + 1, 5);
+      html += "<h" + lv + ">" + mdInline(m[2]) + "</h" + lv + ">";
+      continue;
+    }
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(line)) {
+      flushPara(); flushList();
+      html += "<hr>";
+      continue;
+    }
+    if ((m = line.match(/^>\s?(.*)$/))) {
+      flushPara(); flushList();
+      html += "<blockquote>" + mdInline(m[1]) + "</blockquote>";
+      continue;
+    }
+    if ((m = line.match(/^[-*+]\s+(.*)$/))) {
+      flushPara();
+      if (!list || list.tag !== "ul") { flushList(); list = { tag: "ul", items: [] }; }
+      list.items.push(m[1]);
+      continue;
+    }
+    if ((m = line.match(/^\d+\.\s+(.*)$/))) {
+      flushPara();
+      if (!list || list.tag !== "ol") { flushList(); list = { tag: "ol", items: [] }; }
+      list.items.push(m[1]);
+      continue;
+    }
+
+    flushList();
+    para.push(line);
+  }
+
+  flushPara();
+  flushList();
+  return html;
+}
+
 var siteConfig = null;
 
 function esc(str) {
@@ -121,6 +207,8 @@ function applyConfig(cfg) {
   // 贪吃蛇显隐
   var snake = document.getElementById("snakeContainer");
   if (snake) snake.style.display = cfg.showSnake === "0" ? "none" : "";
+  // 贪吃蛇速度（后台可调，px/帧）
+  applySnakeSpeed(cfg.snakeSpeed);
   // 语录显隐
   var quotes = document.querySelector(".quotes-area");
   if (quotes) quotes.style.display = cfg.showQuotes === "0" ? "none" : "";
@@ -133,41 +221,12 @@ function applyConfig(cfg) {
   }
   // 技能图标
   loadSkills();
-  // 背景图
-  if (cfg.bgImage) {
-    document.documentElement.style.setProperty('--bg_image', 'url(' + cfg.bgImage + ')');
-  }
-  // 毛玻璃模糊
-  if (cfg.bgBlur && parseInt(cfg.bgBlur) > 0) {
-    var blur = parseInt(cfg.bgBlur) + 'px';
-    document.documentElement.style.setProperty('--bg_blur', blur);
-    document.documentElement.style.setProperty('--item_bg_alpha', 'rgba(255,255,255,0.55)');
-  }
-  // 遮罩不透明度
-  if (cfg.bgOverlayOpacity) {
-    document.documentElement.style.setProperty('--bg_overlay_opacity', cfg.bgOverlayOpacity);
-  }
-  // 主题色
-  if (cfg.themeColor) {
-    document.documentElement.style.setProperty('--purple_text_color', cfg.themeColor);
-    document.documentElement.style.setProperty('--gradient', 'linear-gradient(120deg, ' + cfg.themeColor + ', ' + cfg.themeColor + '88 30%, ' + cfg.themeColor + '55 60%)');
-  }
-  // 自定义 CSS
-  if (cfg.customCss) {
-    var s = document.createElement("style");
-    s.textContent = cfg.customCss;
-    document.head.appendChild(s);
-  }
-  // 自定义 head 代码
-  if (cfg.customHeadCode) {
-    var d = document.createElement("div");
-    d.innerHTML = cfg.customHeadCode;
-    while (d.firstChild) document.head.appendChild(d.firstChild);
-  }
-  // 站点卡片 (顺序: 博客、相册、工具箱、百宝箱)
+  // 背景图 / 毛玻璃 / 遮罩 / 主题色 / 明暗配色 / 圆角阴影 / 自定义代码等
+  // 主题相关项统一由 static/js/theme.js 处理，此处不再重复应用
+  // 站点卡片 (顺序: 博客、相册、开源、百宝箱)
   updateCards("siteCardsContainer", 0, cfg.siteBlogName, cfg.siteBlogDesc, cfg.siteBlogLink);
   updateCards("siteCardsContainer", 1, cfg.siteGalleryName, cfg.siteGalleryDesc, cfg.siteGalleryLink);
-  updateCards("siteCardsContainer", 2, cfg.siteToolboxName, cfg.siteToolboxDesc, cfg.siteToolboxLink);
+  updateCards("siteCardsContainer", 2, cfg.siteOpenName, cfg.siteOpenDesc, cfg.siteOpenLink);
   updateCards("siteCardsContainer", 3, cfg.siteWikiName, cfg.siteWikiDesc, cfg.siteWikiLink);
   // 加载公告
   loadAnnouncements();
@@ -256,11 +315,103 @@ function showAnnouncement(idx) {
   if (!data || !data[idx]) return;
   var a = data[idx];
   document.getElementById("announcementTitle").textContent = a.title;
-  document.getElementById("announcementContent").innerHTML = marked.parse(a.content || "");
+  document.getElementById("announcementContent").innerHTML = renderMarkdown(a.content || "");
   document.getElementById("announcementMeta").textContent = (a.updatedAt ? "更新于 " + a.updatedAt : "发布于 " + a.createdAt);
   document.querySelectorAll(".bulletin-item").forEach(function (el, i) {
     el.classList.toggle("active", i === idx);
   });
+}
+
+/* ===== 首页内容模块：最新文章 / 相册 / 最近在做 =====
+   三者都是「有数据就显示，没数据就整块隐藏」，
+   避免接口失败时留下一片空框 —— 那正是原来首页显空的原因之一。 */
+
+function loadPosts() {
+  var list = document.getElementById("postsContainer");
+  var recentWrap = document.getElementById("recentWrap");
+  var sideList = document.getElementById("leftRecentList");
+  var sideWrap = document.getElementById("leftRecentWrap");
+  if (!list) return;
+
+  fetch("./api/get-posts.php?limit=5")
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data || !data.length) return;
+
+      var h = "";
+      data.forEach(function (p) {
+        h += '<a class="post-item" href="' + p.url + '">' +
+          '<span class="post-item-date">' + esc(p.md) + '</span>' +
+          '<span class="post-item-title">' + esc(p.title) + '</span>' +
+          (p.category ? '<span class="post-item-cat">' + esc(p.category) + '</span>' : '') +
+          '</a>';
+      });
+      list.innerHTML = h;
+      if (recentWrap) recentWrap.hidden = false;
+
+      // 侧栏只放 3 条标题，作为导航而不是正文
+      if (sideList && sideWrap) {
+        var s = "";
+        data.slice(0, 3).forEach(function (p) {
+          s += '<a class="left-recent-item" href="' + p.url + '" title="' + esc(p.title) + '">' + esc(p.title) + "</a>";
+        });
+        sideList.innerHTML = s;
+        sideWrap.hidden = false;
+      }
+    })
+    .catch(function () {});
+}
+
+function loadPhotos() {
+  var grid = document.getElementById("photoGrid");
+  if (!grid) return;
+
+  fetch("./api/get-gallery.php")
+    .then(function (r) { return r.json(); })
+    .then(function (albums) {
+      if (!albums || !albums.length) return;
+      var items = [];
+      albums.forEach(function (a) {
+        (a.images || []).forEach(function (img) {
+          items.push({
+            src: "./data/gallery/" + a.slug + "/" + img.file,
+            album: a.name
+          });
+        });
+      });
+      items = items.slice(0, 6);
+      if (!items.length) return;
+
+      var h = "";
+      items.forEach(function (it) {
+        h += '<a href="./gallery/" title="' + esc(it.album) + '">' +
+          '<img src="' + it.src + '" alt="' + esc(it.album) + '" loading="lazy">' +
+          "</a>";
+      });
+      grid.innerHTML = h;
+    })
+    .catch(function () {});
+}
+
+function loadNow() {
+  var bar = document.getElementById("nowBar");
+  var box = document.getElementById("nowBarItems");
+  if (!bar || !box) return;
+
+  fetch("./api/get-now.php")
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d || !d.items || !d.items.length) return;
+      var h = "";
+      d.items.forEach(function (it) {
+        h += '<span class="now-bar-item">' +
+          (it.label ? "<b>" + esc(it.label) + "</b>" : "") +
+          "<span>" + esc(it.text) + "</span></span>";
+      });
+      box.innerHTML = h;
+      bar.hidden = false;
+    })
+    .catch(function () {});
 }
 
 function loadSkills() {
@@ -322,6 +473,15 @@ function loadAvatar() {
     .catch(function () {});
 }
 
+/* 站点图标兜底：内联 SVG，不产生任何网络请求。
+   原来指向 ./static/img/favicon.ico —— 那个文件并不存在，且 onerror 里又把 src
+   设回同一个地址，结果是「找不到 → 再请求 → 再找不到」，一个缺图站点就能刷出一串 404。 */
+var SITE_ICON_FALLBACK = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#999999" ' +
+  'stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/>' +
+  '<path d="M3 12h18"/><path d="M12 3c2.8 3.2 2.8 14.8 0 18c-2.8-3.2-2.8-14.8 0-18z"/></svg>'
+);
+
 function loadSites() {
   var container = document.getElementById("sitesContainer");
   if (!container) return;
@@ -337,8 +497,8 @@ function loadSites() {
         a.target = "_blank";
 
         var img = document.createElement("img");
-        img.src = s.icon || "./static/img/favicon.ico";
-        img.onerror = function () { this.src = "./static/img/favicon.ico"; };
+        img.src = s.icon || SITE_ICON_FALLBACK;
+        img.onerror = function () { this.onerror = null; this.src = SITE_ICON_FALLBACK; };
         img.alt = s.name;
 
         var span = document.createElement("span");
@@ -412,27 +572,69 @@ var posHistory = [];
 var animId = null;
 var running = false;
 var eaten = 0;
-var SPEED = 1.5;
-var SEG_GAP = 8;
+// 位移按帧计：SPEED px/帧，实际速度 = SPEED × 帧率。
+// 首页动态壁纸占掉约 1/4 帧率(60→47)，故默认值由 1.5 提到 2.4 补偿观感；后台「贪吃蛇速度」可调。
+// 身体节间距 = SEG_GAP × SPEED（posHistory 每帧存一点，每隔 SEG_GAP 帧取一节）。
+// 改速度时不能只改 SPEED —— SEG_GAP 必须跟着反推，否则蛇会被拉长/压扁。
+var SEG_PX = 12;            // 目标身体节间距（像素，与格子 16px 的比例不变）
+var SPEED_DEFAULT = 2.4;    // 默认 px/帧
+var SPEED = SPEED_DEFAULT;
+var SEG_GAP = Math.max(1, Math.round(SEG_PX / SPEED));
 var EAT_PAUSE = 0;
 var PAUSE_FRAMES = 8;
 var path = [];
 var pathIdx = 0;
+
+// 后台设置项「贪吃蛇速度」：单位 px/帧，范围 0.6~6，非法值回退默认 2.4。
+// 只改 SPEED 会把身体节距变成 SEG_GAP×SPEED，这里用固定 SEG_PX 反推帧数，长度始终不变。
+function applySnakeSpeed(v) {
+  var s = parseFloat(v);
+  if (!isFinite(s) || s <= 0) s = SPEED_DEFAULT;
+  s = Math.max(0.6, Math.min(6, s));
+  SPEED = s;
+  SEG_GAP = Math.max(1, Math.round(SEG_PX / s));
+  // 配置可能在蛇已经开跑之后才拿到：补齐历史点，避免前几帧身体少一节
+  var need = SEG_GAP * 5;
+  while (posHistory.length > 0 && posHistory.length < need) {
+    var last = posHistory[posHistory.length - 1];
+    posHistory.push({ x: last.x - SPEED, y: last.y });
+  }
+  if (posHistory.length > need) posHistory.splice(0, posHistory.length - need);
+}
 
 function initSnake() {
   fetch("./api/get-github.php")
     .then(function (r) { return r.json(); })
     .then(function (data) {
       if (data.weeks && data.weeks.length > 0) {
+        var total = 0;
+        data.weeks.forEach(function (w) {
+          (w || []).forEach(function (v) { total += v || 0; });
+        });
+        // 数据太少时，一格一格的"贡献图"会变成一大片空格子。
+        // 用一行说明把"看起来的空"变成"可读的信息"。
+        var meta = document.getElementById("snakeMeta");
+        if (meta) meta.textContent = "GitHub 近一年 · " + total + " 次提交";
+
         buildCells(data.weeks);
         buildOverlay();
         buildEatOrder();
         resetSnake();
         startAnim();
-        console.log("Snake init OK, cells:", cells.length, "eatOrder:", eatOrder.length);
+      } else {
+        // 拿不到数据就整块隐藏，不留一个空网格
+        var box = document.getElementById("snakeContainer");
+        if (box) box.style.display = "none";
+        var m2 = document.getElementById("snakeMeta");
+        if (m2) m2.style.display = "none";
       }
     })
-    .catch(function (e) { console.error("Snake init error:", e); });
+    .catch(function (e) {
+      var box = document.getElementById("snakeContainer");
+      if (box) box.style.display = "none";
+      var m2 = document.getElementById("snakeMeta");
+      if (m2) m2.style.display = "none";
+    });
 }
 
 function buildCells(weeks) {
@@ -708,22 +910,100 @@ function updateProgress(pct) {
 
 var quotesGen = 0;
 
-function initQuotes() {
-  var btn = document.getElementById("quotesBtn");
-  if (btn) btn.addEventListener("click", function () {
-    var cur = document.getElementById("quotesText");
-    var prev = cur ? cur.textContent.replace(/\|$/, '').trim() : '';
-    fetch("./api/get-notes.php?rand=1&prev=" + encodeURIComponent(prev))
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        typeQuote(data.text, data.speed);
-      });
-  });
-  fetch("./api/get-notes.php")
+/* ---- 语录随机：洗牌袋 ----
+   旧做法是「每次请求随机一句 + 后端排除上一句」。两个问题：
+   1) 语料库 nice.json 只有 15 条，纯随机很快撞车：10 万次模拟显示，
+      点 5 次有 37% 概率出现重复句子，点 10 次高达 96%；
+   2) 上一句是从 DOM 的 textContent 读的，打字机打到一半时读到的是半截文字，
+      后端排除必然落空，等于纯随机（5 次重复率升到 53%）。
+   现在改成：一次取回整个语料库，洗牌后按顺序发，发完一轮才重洗 —— 一轮之内绝不重复；
+   上一句由 typeQuote 直接记录，不再依赖 DOM。 */
+var quoteList = null;   // 语料库缓存
+var quoteBag = [];      // 洗牌袋，从尾部 pop
+var quoteLast = '';     // 最后一条完整显示过的句子
+var quoteActive = '';   // 当前语料文件，切换时旧袋子作废
+var quoteSpeed = 80;
+var quoteRecent = [];   // 最近说过的句子，用于跨轮保持最小间隔
+var QUOTE_GAP = 6;      // 同一句至少隔 6 次才会再出现
+
+function shuffleInPlace(a) {
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+function refillQuoteBag() {
+  if (!quoteList || !quoteList.length) return false;
+  var pool = shuffleInPlace(quoteList.slice());
+  /* 光靠洗牌袋只保证「一轮之内」不重复，轮与轮的接缝处会撞车：
+     新轮第一句可能正好是上一轮第 14、15 句，用户会觉得「又来了」。
+     所以把最近说过的几句挪到数组头部 —— 取法是 pop 尾部，它们就排到最后一轮才轮到。 */
+  var gap = Math.min(QUOTE_GAP, quoteList.length - 2);
+  if (gap > 0 && quoteRecent.length) {
+    var recent = quoteRecent.slice(-gap);
+    var front = [], rest = [];
+    for (var i = 0; i < pool.length; i++) {
+      if (recent.indexOf(pool[i]) >= 0) front.push(pool[i]);
+      else rest.push(pool[i]);
+    }
+    if (rest.length) pool = shuffleInPlace(front).concat(rest);
+  }
+  // 语料库不足 3 条时退回最简单的检查：袋底不能是刚显示那句
+  if (pool.length > 1 && pool[pool.length - 1] === quoteLast) {
+    var t = pool[pool.length - 1];
+    pool[pool.length - 1] = pool[0];
+    pool[0] = t;
+  }
+  quoteBag = pool;
+  return true;
+}
+
+function showNextQuote() {
+  if (!quoteList) { quoteViaApi(); return; }
+  if (!quoteBag.length && !refillQuoteBag()) { quoteViaApi(); return; }
+  var text = quoteBag.pop();
+  if (typeof text !== 'string' || !text) return;
+  typeQuote(text, quoteSpeed);
+}
+
+// 兜底：?all=1 不可用、或语料库还没取回来时的单句接口（仍排除刚显示那句）
+function quoteViaApi() {
+  fetch("./api/get-notes.php?rand=1&prev=" + encodeURIComponent(quoteLast) + "&_t=" + Date.now(), { cache: "no-store" })
     .then(function (r) { return r.json(); })
     .then(function (data) {
-      typeQuote(data.text, data.speed);
-    });
+      if (data && data.text) typeQuote(data.text, data.speed || quoteSpeed);
+    })
+    .catch(function () {});
+}
+
+function loadQuoteList(cb) {
+  fetch("./api/get-notes.php?all=1&_t=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (data && data.list && data.list.length) {
+        if (data.active !== quoteActive) {   // 换了语料文件 → 旧袋子作废
+          quoteActive = data.active || '';
+          quoteBag = [];
+          quoteRecent = [];
+        }
+        quoteList = data.list;
+        if (data.speed) quoteSpeed = Number(data.speed) || quoteSpeed;
+        cb(true);
+      } else {
+        cb(false);
+      }
+    })
+    .catch(function () { cb(false); });
+}
+
+function initQuotes() {
+  var btn = document.getElementById("quotesBtn");
+  if (btn) btn.addEventListener("click", showNextQuote);
+  loadQuoteList(function (ok) {
+    if (ok) showNextQuote(); else quoteViaApi();
+  });
 }
 
 function typeQuote(text, speed) {
@@ -731,6 +1011,13 @@ function typeQuote(text, speed) {
   var gen = quotesGen;
   var el = document.getElementById("quotesText");
   if (!el) return;
+  quoteLast = text || '';   // 先记下来：洗牌袋靠它避免新一轮第一句撞车
+  if (text) {
+    var ri = quoteRecent.indexOf(text);
+    if (ri >= 0) quoteRecent.splice(ri, 1);
+    quoteRecent.push(text);
+    while (quoteRecent.length > QUOTE_GAP) quoteRecent.shift();
+  }
   el.textContent = "";
   if (!text) return;
   var chars = Array.from(text);
@@ -758,27 +1045,30 @@ document.addEventListener("DOMContentLoaded", function () {
   var html = document.querySelector("html");
   var themeState = getCookie("themeState") || "Light";
 
-  function changeTheme(theme) {
+  // 预览参数 ?theme=Dark 只影响本次浏览，不写入 Cookie
+  var qTheme = "";
+  try {
+    var m = location.search.match(/[?&]theme=(light|dark)/i);
+    if (m) qTheme = m[1].toLowerCase() === "dark" ? "Dark" : "Light";
+  } catch (e) { }
+
+  function changeTheme(theme, persist) {
     html.dataset.theme = theme;
-    setCookie("themeState", theme, 365);
+    if (persist !== false) setCookie("themeState", theme, 365);
     themeState = theme;
-    // 同步更新毛玻璃背景色
-    var blur = document.documentElement.style.getPropertyValue('--bg_blur');
-    if (blur && blur !== '0px') {
-      var alpha = theme === 'Dark' ? 'rgba(30,30,30,0.6)' : 'rgba(255,255,255,0.55)';
-      document.documentElement.style.setProperty('--item_bg_alpha', alpha);
-    }
+    // 毛玻璃卡片底色由 CSS（html.glass-on + --glass_pct）自动适配明暗，无需在此更新
   }
 
   var checkbox = document.getElementById("myonoffswitch");
+  var initialTheme = qTheme || themeState;
   if (checkbox) {
     checkbox.addEventListener("change", function () {
       changeTheme(themeState === "Dark" ? "Light" : "Dark");
     });
-    if (themeState === "Dark") checkbox.checked = false;
+    if (initialTheme === "Dark") checkbox.checked = false;
   }
 
-  changeTheme(themeState);
+  changeTheme(initialTheme, qTheme ? false : true);
 
   document.querySelectorAll(".projectItem").forEach(function (btn) {
     var add = function () { btn.classList.add("pressed"); };
@@ -796,6 +1086,9 @@ document.addEventListener("DOMContentLoaded", function () {
   loadBiliStats();
   loadLinks();
   loadSites();
+  loadNow();
+  loadPosts();
+  loadPhotos();
   initSnake();
   initQuotes();
 

@@ -90,6 +90,8 @@ include __TYPECHO_ROOT_DIR__ . __TYPECHO_ADMIN_DIR__ . 'header.php';
 include __TYPECHO_ROOT_DIR__ . __TYPECHO_ADMIN_DIR__ . 'menu.php';
 ?>
 <style>
+/* Typecho 后台自身没有定义这几个变量（原有的卡片/表格因此是透明、无边框的），这里补齐 */
+main.main { --primary:#467B96; --bg:#ffffff; --border:#e3e5e8; --text:#333333; --gray:#8a8f98 }
 .crud-table { background:var(--bg); border:1px solid var(--border); border-radius:6px; overflow:hidden }
 .crud-table table { margin:0 }
 .crud-table thead th { background:color-mix(in srgb, var(--primary) 8%, transparent); font-weight:600; font-size:0.9em; text-transform:uppercase; letter-spacing:0.3px; padding:0.8em 1em }

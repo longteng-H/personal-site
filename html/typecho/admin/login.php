@@ -9,33 +9,120 @@ $rememberName = htmlspecialchars(\Typecho\Cookie::get('__typecho_remember_name',
 
 $bodyClass = 'body-100';
 
-// 读取站点配置（背景图、模糊、主题色）
+// 读取站点配置（背景图、模糊、主题色、明暗配色）
 $_cfgFile = __DIR__ . '/../../data/config/config.json';
 $_cfg = file_exists($_cfgFile) ? json_decode(file_get_contents($_cfgFile), true) : [];
 $_bgImage = $_cfg['bgImage'] ?? '';
 $_bgBlur = intval($_cfg['bgBlur'] ?? 0);
 $_bgOverlay = $_cfg['bgOverlayOpacity'] ?? '0.85';
-$_themeColor = $_cfg['themeColor'] ?? '';
+$_bgSize = $_cfg['bgSize'] ?? '';
+$_bgPosition = $_cfg['bgPosition'] ?? '';
+$_bgAttachment = $_cfg['bgAttachment'] ?? '';
+$_itemBgAlpha = $_cfg['itemBgAlpha'] ?? '';
+
+// ---- 界面风格与 UI 效果（与 static/js/theme.js 的 SKIN_DEFAULTS 保持一致）----
+$_skinWhitelist = ['classic', 'paper', 'nocturne', 'brutalist'];
+$_skin = $_cfg['uiSkin'] ?? '';
+if (!in_array($_skin, $_skinWhitelist, true)) {
+    $_skin = 'classic';
+}
+$_skinDefs = [
+    'classic' => ['blur' => 0, 'glass' => false, 'grain' => false],
+    'paper' => ['blur' => 0, 'glass' => false, 'grain' => true],
+    'nocturne' => ['blur' => 16, 'glass' => true, 'grain' => true],
+    'brutalist' => ['blur' => 0, 'glass' => false, 'grain' => false],
+][$_skin];
+
+// 毛玻璃：glassOn 留空时，bgBlur>0 视为开启（兼容旧行为），否则跟随皮肤
+$_glassOn = $_cfg['glassOn'] ?? '';
+if ($_glassOn === '1') {
+    $_glass = true;
+} elseif ($_glassOn === '0') {
+    $_glass = false;
+} elseif ($_bgBlur > 0) {
+    $_glass = true;
+} else {
+    $_glass = $_skinDefs['glass'] && $_skinDefs['blur'] > 0;
+}
+// bgBlur 留空或 0 时跟随皮肤推荐值
+if ($_bgBlur <= 0) {
+    $_bgBlur = $_skinDefs['blur'];
+}
+// 显式开启毛玻璃但强度为 0 时，给一个可用的默认模糊
+if ($_glass && $_bgBlur <= 0) {
+    $_bgBlur = 12;
+}
+$_grainOn = $_cfg['grainOn'] ?? '';
+$_grain = $_grainOn === '1' || ($_grainOn === '' && $_skinDefs['grain']);
+$_noMotion = ($_cfg['motionOn'] ?? '') === '0';
+$_colorVars = [
+    '--x_theme_light' => $_cfg['themeColor'] ?? '',
+    '--x_theme_dark' => $_cfg['themeColorDark'] ?? '',
+    '--x_bg_light' => $_cfg['bgColorLight'] ?? '',
+    '--x_bg_dark' => $_cfg['bgColorDark'] ?? '',
+    '--x_item_bg_light' => $_cfg['itemBgLight'] ?? '',
+    '--x_item_bg_dark' => $_cfg['itemBgDark'] ?? '',
+    '--x_hover_light' => $_cfg['itemHoverLight'] ?? '',
+    '--x_hover_dark' => $_cfg['itemHoverDark'] ?? '',
+    '--x_text_light' => $_cfg['textColorLight'] ?? '',
+    '--x_text_dark' => $_cfg['textColorDark'] ?? '',
+    '--x_item_text_light' => $_cfg['itemTextLight'] ?? '',
+    '--x_item_text_dark' => $_cfg['itemTextDark'] ?? '',
+    '--x_footer_light' => $_cfg['footerColorLight'] ?? '',
+    '--x_footer_dark' => $_cfg['footerColorDark'] ?? '',
+    '--x_section_title_light' => $_cfg['sectionTitleLight'] ?? '',
+    '--x_section_title_dark' => $_cfg['sectionTitleDark'] ?? '',
+];
 
 include 'header.php';
+
+// 需要注入到 <html> 行内样式的变量。
+// 用行内样式而非 <style> 块，是为了让优先级与前台 theme.js 完全一致：
+// 「后台填写的值 > 皮肤默认值 > root.css 基础默认值」
+$_inlineVars = $_colorVars;
+// 强调色默认跟随所选风格；关掉「强调色跟随风格」后才使用自定义强调色
+$_accentFollow = ($_cfg['accentFollowSkin'] ?? '1') !== '0';
+if ($_accentFollow) {
+    unset($_inlineVars['--x_theme_light'], $_inlineVars['--x_theme_dark']);
+}
+$_inlineVars['--bg_blur'] = ($_glass && $_bgBlur > 0) ? $_bgBlur . 'px' : '0px';
+if ($_bgOverlay !== '') { $_inlineVars['--bg_overlay_opacity'] = $_bgOverlay; }
+if ($_bgSize !== '') { $_inlineVars['--bg_size'] = $_bgSize; }
+if ($_bgPosition !== '') { $_inlineVars['--bg_position'] = $_bgPosition; }
+if ($_bgAttachment !== '') { $_inlineVars['--bg_attachment'] = $_bgAttachment; }
+if ($_itemBgAlpha !== '') { $_inlineVars['--x_glass_pct'] = round(floatval($_itemBgAlpha) * 100) . '%'; }
 ?>
 <link rel="stylesheet" href="../../static/css/root.css">
+<link rel="stylesheet" href="../../static/css/skins.css">
+<script>
+  /* 界面风格与 UI 效果：与 static/js/theme.js 同源，服务端直接注入以避免首屏闪烁 */
+  (function () {
+    var h = document.documentElement;
+    h.setAttribute('data-skin', <?php echo json_encode($_skin); ?>);
+<?php foreach ($_inlineVars as $_k => $_v) { if ($_v !== '') { ?>
+    h.style.setProperty(<?php echo json_encode($_k); ?>, <?php echo json_encode((string) $_v); ?>);
+<?php } } ?>
+<?php if ($_bgImage) { ?>
+    h.style.setProperty('--bg_image', <?php echo json_encode('url(' . $_bgImage . ')'); ?>);
+<?php } ?>
+<?php if ($_glass && $_bgBlur > 0) { ?>
+    h.classList.add('glass-on');
+<?php } ?>
+<?php if ($_grain) { ?>
+    h.classList.add('grain-on');
+<?php } ?>
+<?php if ($_noMotion) { ?>
+    h.classList.add('no-motion');
+<?php } ?>
+  })();
+</script>
 <style>
-html {
-  --bg_image: <?php echo $_bgImage ? "url(" . $_bgImage . ")" : 'none'; ?>;
-  --bg_blur: <?php echo $_bgBlur > 0 ? $_bgBlur . 'px' : '0px'; ?>;
-  --bg_overlay_opacity: <?php echo $_bgOverlay; ?>;
-  <?php if ($_themeColor): ?>
-  --purple_text_color: <?php echo $_themeColor; ?>;
-  --gradient: linear-gradient(120deg, <?php echo $_themeColor; ?>, <?php echo $_themeColor; ?>88 30%, <?php echo $_themeColor; ?>55 60%);
-  <?php endif; ?>
-}
 html, body {
   height: 100%;
   margin: 0;
 }
 body.body-100 {
-  background: var(--bg_image) center/cover fixed, var(--main_bg_color, #0f0f13);
+  background: var(--bg_image) var(--bg_position)/var(--bg_size) var(--bg_attachment), var(--main_bg_color, #0f0f13);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   display: flex;
   align-items: center;
@@ -163,6 +250,94 @@ body.body-100::before {
 .typecho-login-wrap .typecho-login .more-link a:hover {
   text-decoration: underline;
 }
+/* ===== 登录提示弹窗（替代 Typecho 默认的浮动提示） ===== */
+.wb-modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0);
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+  opacity: 0;
+  transition: opacity 0.18s ease, background 0.18s ease;
+}
+.wb-modal-mask.show {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.wb-modal {
+  width: 100%;
+  max-width: 340px;
+  box-sizing: border-box;
+  padding: 26px 24px 20px;
+  border-radius: 16px;
+  text-align: center;
+  background: var(--item_bg_color, #ffffff);
+  color: var(--main_text_color, #222222);
+  border: 1px solid var(--item_hover_color, rgba(0, 0, 0, 0.08));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  transform: translateY(10px) scale(0.97);
+  transition: transform 0.18s ease;
+}
+.wb-modal-mask.show .wb-modal {
+  transform: none;
+}
+.wb-modal__icon {
+  font-size: 30px;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+.wb-modal--error .wb-modal__icon {
+  color: #ef4444;
+}
+.wb-modal--success .wb-modal__icon {
+  color: #22c55e;
+}
+.wb-modal--notice .wb-modal__icon {
+  color: #f59e0b;
+}
+.wb-modal__title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.wb-modal__body {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--item_left_text_color, #6b7280);
+  word-break: break-word;
+}
+.wb-modal__body li + li {
+  margin-top: 4px;
+}
+.wb-modal__ok {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: var(--gradient, linear-gradient(120deg, #e8855e, #f5c8a0));
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: opacity 0.2s, transform 0.1s;
+}
+.wb-modal__ok:hover {
+  opacity: 0.88;
+}
+.wb-modal__ok:active {
+  transform: scale(0.98);
+}
 </style>
 <div class="typecho-login-wrap">
     <div class="typecho-login">
@@ -207,6 +382,85 @@ body.body-100::before {
     }
   }
   document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<script>
+/* 登录提示弹窗：接管 Typecho 默认的浮动提示，改为屏幕居中弹窗 */
+(function () {
+  var PREFIX = '<?php echo \Typecho\Cookie::getPrefix(); ?>';
+  var PATH   = '<?php echo \Typecho\Cookie::getPath(); ?>';
+  var DOMAIN = '<?php echo \Typecho\Cookie::getDomain(); ?>';
+  var SECURE = <?php echo json_encode(\Typecho\Cookie::getSecure()); ?>;
+
+  function readCookie(name) {
+    var m = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+  function clearCookie(name) {
+    var c = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=' + (PATH || '/');
+    if (DOMAIN) { c += '; domain=' + DOMAIN; }
+    if (SECURE) { c += '; secure'; }
+    document.cookie = c;
+  }
+
+  var raw  = readCookie(PREFIX + '__typecho_notice');
+  var type = readCookie(PREFIX + '__typecho_notice_type') || 'notice';
+  if (!raw) { return; }
+
+  /* 先清掉 cookie，阻止 Typecho 自带的浮动提示再次弹出 */
+  clearCookie(PREFIX + '__typecho_notice');
+  clearCookie(PREFIX + '__typecho_notice_type');
+  clearCookie(PREFIX + '__typecho_notice_highlight');
+
+  var msgs = [];
+  try { msgs = JSON.parse(raw) || []; } catch (e) { msgs = [raw]; }
+  if (!msgs.length) { return; }
+
+  function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = (s === null || s === undefined) ? '' : String(s);
+    return d.innerHTML;
+  }
+
+  var TYPES = {
+    error:   { icon: '\u26A0', title: '\u767B\u5F55\u5931\u8D25' },
+    success: { icon: '\u2713', title: '\u64CD\u4F5C\u6210\u529F' },
+    notice:  { icon: '\u24D8', title: '\u63D0\u793A' }
+  };
+  var key  = TYPES[type] ? type : 'notice';
+  var meta = TYPES[key];
+
+  var mask = document.createElement('div');
+  mask.className = 'wb-modal-mask';
+  var box = document.createElement('div');
+  box.className = 'wb-modal wb-modal--' + key;
+  box.setAttribute('role', 'alertdialog');
+  box.innerHTML =
+    '<div class="wb-modal__icon">' + meta.icon + '</div>' +
+    '<div class="wb-modal__title">' + meta.title + '</div>' +
+    '<ul class="wb-modal__body"><li>' + msgs.map(esc).join('</li><li>') + '</li></ul>' +
+    '<button type="button" class="wb-modal__ok">\u786E\u5B9A</button>';
+
+  function close() {
+    mask.classList.remove('show');
+    setTimeout(function () {
+      if (mask.parentNode) { mask.parentNode.removeChild(mask); }
+    }, 180);
+  }
+  box.querySelector('.wb-modal__ok').addEventListener('click', close);
+  mask.addEventListener('click', function (e) { if (e.target === mask) { close(); } });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' || e.keyCode === 27) { close(); }
+  });
+
+  mask.appendChild(box);
+  (document.body || document.documentElement).appendChild(mask);
+  void mask.offsetWidth;   /* 触发过渡动画 */
+  mask.classList.add('show');
+  setTimeout(function () {
+    var b = box.querySelector('.wb-modal__ok');
+    if (b) { b.focus(); }
+  }, 80);
 })();
 </script>
 <?php 

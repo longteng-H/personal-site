@@ -1,0 +1,831 @@
+/* ==========================================================================
+   布局系统（layouts.css）
+   --------------------------------------------------------------------------
+   与 skins.css 的分工：
+     · skins.css   —— 管「颜色 / 圆角 / 描边 / 阴影 / 字体」，即"皮肤层"
+     · layouts.css —— 只管「排布 / 顺序 / 尺寸 / 间距 / 对齐」，即"结构层"
+   两者互不覆盖，可以任意组合（4 套皮肤 × 4 套布局 = 16 种组合）。
+
+   ★ 零冲突保证
+     1. 所有规则都带 `html[data-layout="X"]` 前缀，绝不写裸选择器；
+     2. `data-layout="default"`（默认值）没有任何规则匹配
+        → 不切换布局时，本文件对页面的影响是数学上的零；
+     3. 本文件在 skins.css 之后加载，布局内的装饰（如标题色条）会
+        正确叠在皮肤之上，但不会改动皮肤的圆角 / 描边 / 阴影；
+     4. 本文件不新增任何 HTML 结构，只重排既有 DOM
+        → 子页面、博客页、登录页缺少对应节点时自动无副作用。
+
+   新增一套布局的步骤：
+     ① 本文件末尾加一段 `html[data-layout="新名"] { ... }`
+     ② static/js/theme.js 的 LAYOUTS 白名单加一项
+     ③ 后台 HomepageAdmin/config.php 的 $layoutOptions 加一张卡片
+   ========================================================================== */
+
+
+/* ==========================================================================
+   布局 A：rail —— 固定侧栏 · 纵向内容流
+   --------------------------------------------------------------------------
+   左侧栏脱离文档流、整屏固定（自己的滚动条），右侧内容整体右移；
+   项目卡从"网格"改成"整行横条"，小节标题加左侧色条。
+   适合：内容偏长、希望导航始终可见的场景。
+   ========================================================================== */
+
+/* max-width 用 !important：theme.js 会把后台「内容宽度」注入成
+   `.zyyo-main{max-width:Npx !important}` 的内联样式表，没有 !important 就会被它压掉，
+   表现为「侧栏固定在左、内容区却被居中限制宽度」→ 两者错位。布局层用 !important
+   + 更高特异性（html[data-layout] 前缀）稳压它。 */
+html[data-layout="rail"] .zyyo-main {
+  display: block;
+  max-width: none !important;
+  padding-top: 0;
+}
+
+html[data-layout="rail"] .zyyo-left {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 268px;
+  height: 100vh;
+  padding: 34px 22px 26px;
+  align-items: stretch;
+  overflow-y: auto;
+  background: var(--item_bg_color);
+  border-right: 1px solid color-mix(in srgb, var(--main_text_color) 12%, transparent);
+  z-index: var(--z_sticky, 60);
+}
+
+html[data-layout="rail"] .logo {
+  width: 104px;
+  margin: 0 auto 24px;
+}
+
+html[data-layout="rail"] .left-div {
+  margin-top: 12px;
+  padding: 16px;
+}
+
+/* 侧栏改成「从上往下连续堆叠」：
+   原来是 margin-top:auto 把导航钉在底部，标签和导航之间会留下一大段空白
+   （视口 1500px 时实测 800px，比内容本身还高）。加了「最近文章」卡片后
+   内容变长，连续堆叠更自然 —— 空白只会出现在底部，且不超过一屏。 */
+html[data-layout="rail"] .left-sites {
+  margin-top: 12px;
+  padding-top: 0;
+}
+
+html[data-layout="rail"] .zyyo-right {
+  width: auto;
+  max-width: 1040px;
+  margin: 0 auto 0 268px;
+  padding: 60px 48px 96px;
+}
+
+/* footer 原版是 width:100%，只加 margin-left 会让它整体右移出视口
+   （右边界 = 视口宽 + 268px）→ 出现横向滚动条。必须同步收窄。 */
+html[data-layout="rail"] footer {
+  margin-left: 268px;
+  width: calc(100% - 268px);
+}
+
+html[data-layout="rail"] content {
+  display: block;
+}
+
+/* 项目卡：整行横条，图标移到最左 */
+html[data-layout="rail"] .projectList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+html[data-layout="rail"] .projectItem {
+  width: 100%;
+  height: 86px;
+  padding: 0 24px 0 18px;
+  align-items: center;
+}
+
+html[data-layout="rail"] .projectItemLeft,
+html[data-layout="rail"] .projectItem:hover .projectItemLeft {
+  width: auto;
+  flex: 1;
+}
+
+html[data-layout="rail"] .projectItemRight,
+html[data-layout="rail"] .projectItem:hover .projectItemRight {
+  order: -1;
+  width: 56px;
+  margin-right: 16px;
+}
+
+html[data-layout="rail"] .projectItemRight img {
+  width: 34px;
+  height: 34px;
+}
+
+html[data-layout="rail"] .projectItem:hover .projectItemRight img {
+  transform: none;
+}
+
+html[data-layout="rail"] .projectItem:hover h1 {
+  font-size: 17px;
+}
+
+/* 小节标题：左侧竖色条 */
+html[data-layout="rail"] .title {
+  position: relative;
+  font-size: 1.25rem;
+  margin: 36px 0 14px;
+  padding-left: 14px;
+}
+
+html[data-layout="rail"] .title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 1.05em;
+  border-radius: 2px;
+  background: var(--purple_text_color);
+}
+
+html[data-layout="rail"] .title:hover {
+  transform: none;
+}
+
+html[data-layout="rail"] .welcome {
+  font-size: 3.2rem;
+  margin: 16px 0 14px;
+}
+
+@media (max-width: 900px) {
+  /* ⚠ 原版 style.css 在 800px 以下会 `display:none` 整个 .zyyo-left。
+     若不显式恢复，rail 的头像 / 标签 / 站点导航会在手机上直接消失。
+     这里恢复并把它由「竖排侧轨」压成「横向信息条」。 */
+  html[data-layout="rail"] .zyyo-left {
+    display: flex;
+    position: static;
+    bottom: auto;
+    width: 100%;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    padding: 16px 18px;
+    overflow: visible;
+    border-right: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--main_text_color) 12%, transparent);
+  }
+
+  html[data-layout="rail"] .logo {
+    width: 72px;
+    margin: 0;
+  }
+
+  html[data-layout="rail"] .left-div {
+    margin-top: 0;
+  }
+
+  html[data-layout="rail"] .left-des {
+    flex-direction: column;
+  }
+
+  html[data-layout="rail"] .left-tag {
+    flex: 1 1 100%;
+    order: 3;
+  }
+
+  html[data-layout="rail"] .left-sites {
+    margin-top: 0;
+    margin-left: auto;
+    padding-top: 0;
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  /* 手机端侧栏折成横排，竖排的文章列表会把整条顶栏撑高，隐藏 */
+  html[data-layout="rail"] .left-recent {
+    display: none;
+  }
+
+  html[data-layout="rail"] .left-sites-title {
+    display: none;
+  }
+
+  html[data-layout="rail"] #sitesContainer {
+    display: flex;
+    gap: 6px;
+  }
+
+  html[data-layout="rail"] .zyyo-right {
+    max-width: none;
+    margin: 0;
+    padding: 28px 18px 64px;
+  }
+
+  html[data-layout="rail"] footer {
+    margin-left: 0;
+    width: auto;
+  }
+
+  /* 原版 800px 以下会显示内容区的 .index-logo 大头像；但 rail 的侧栏此时
+     已把头像一并带过来了，两个头像会同时出现在屏幕上。保留侧栏那个，隐藏这里的。 */
+  html[data-layout="rail"] .index-logo {
+    display: none;
+  }
+}
+
+
+/* ==========================================================================
+   布局 B：gazette —— 顶部横向导航 · 杂志双栏
+   --------------------------------------------------------------------------
+   侧栏抽平成吸顶的横向导航条；正文区改成左右双栏的杂志网格
+   （公告在左、技能在右），项目卡放大成两列"封面卡"。
+   适合：内容多、想要更强版面张力的场景。
+   ========================================================================== */
+
+/* 布局内常量：正文列最大宽度、内容左右留白。
+   --gz_max 同时被「正文限宽」和「顶栏内容对齐」引用，改一处两处同步。 */
+html[data-layout="gazette"] {
+  --gz_max: 1360px;
+  --gz_pad: 42px;
+}
+
+/* 顶栏要铺满整个显示区宽度，就不能待在限宽容器里。
+   所以把「限宽」从 .zyyo-main 转移到 .zyyo-right（正文列）：
+   .zyyo-main 恢复全宽 → .zyyo-left 自然横跨整屏；
+   正文列照旧限宽居中 → 版心宽度与改动前完全一致，视觉零变化。 */
+html[data-layout="gazette"] .zyyo-main {
+  display: block;
+  max-width: none;
+  padding-top: 0;
+}
+
+/* 顶栏 = 页面的「报头」：材质、描边、阴影、圆角全部取自主题系统，
+   与下方卡片同一套 token —— 换皮肤 / 换明暗 / 开关毛玻璃时整体一起变。
+   左右留白跟着 --gz_max 一起算（见下方 padding），让头像与下方卡片左右齐边。 */
+html[data-layout="gazette"] .zyyo-left {
+  position: sticky;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  /* 背景横跨整屏，但里面的内容要与正文列左右齐边：
+     视口宽于 --gz_max 时，左右留白 = (100% - 1360) / 2 + 42，
+     这样头像/标签的左边线正好压在下方卡片的左边缘上；
+     视口不够宽时退回到 42px 固定留白（窄屏另有 18px 覆盖）。 */
+  padding: 12px
+    max(var(--gz_pad), calc((100% - var(--gz_max)) / 2 + var(--gz_pad)));
+  overflow: visible;
+  /* 与卡片同材质：毛玻璃关闭时退化为不透明卡片色，
+     开启时自动取「卡片色 × 玻璃透明度」并跟随 --bg_blur 强度 */
+  background: var(--item_bg_alpha);
+  backdrop-filter: blur(var(--bg_blur));
+  -webkit-backdrop-filter: blur(var(--bg_blur));
+  /* 底边描边跟随皮肤（宽度取 --sk_border：粗野风 2px、其余 1px）；
+     classic 未定义这些变量 → 回退到原来的 10% 文本色发丝线 */
+  border-bottom: var(--sk_border, 1px) solid
+    var(--sk_border_c, color-mix(in srgb, var(--main_text_color) 10%, transparent));
+  /* 皮肤阴影体系：纸感/粗野为 none，夜幕给一层冷调投影（滚动时体现浮层关系） */
+  box-shadow: var(--sk_shadow, 0 8px 20px -18px rgba(0, 0, 0, 0.4));
+  z-index: var(--z_sticky, 60);
+}
+
+html[data-layout="gazette"] .logo {
+  width: 46px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+/* 导航条内的侧栏卡片全部"去卡片化"，否则会叠出一堆小方块。
+   ⚠ 这里的选择器必须多带一层 .zyyo-main：
+   skins.css 的卡片规则写作
+     html[data-skin]:not([data-skin="classic"]) :is(.left-div, ... , .blog-post-nav a)
+   而 :is() 的特异性取「参数中最高的那一个」，即 .blog-post-nav a = (0,1,1)，
+   整条规则因此是 (0,3,2) —— 比 html[data-layout="gazette"] .zyyo-left .left-div (0,3,1) 高一级。
+   不补这一层的话，background 能压掉、圆角/描边/阴影却压不掉，
+   于是透明容器上仍残留 16px 圆角 + 1px 描边 + 皮肤投影，横切成三个"隐形方框"。 */
+html[data-layout="gazette"] .zyyo-main .zyyo-left .left-div {
+  width: auto;
+  margin-top: 0;
+  padding: 0;
+  background: none;
+  border-width: 0;
+  border-style: solid;
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-layout="gazette"] .left-des {
+  flex-direction: row;
+  gap: 18px;
+  flex-shrink: 0;
+}
+
+html[data-layout="gazette"] .left-des-item {
+  margin-bottom: 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+html[data-layout="gazette"] .left-tag {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+  gap: 8px;
+  /* 上下各留 2px：overflow-x 会让 overflow-y 一起变成 auto，
+     不留缝时芯片的 1px 描边可能被裁掉半像素 */
+  padding: 2px 0;
+  overflow-x: auto;
+}
+
+html[data-layout="gazette"] .left-tag::-webkit-scrollbar {
+  display: none;
+}
+
+/* 标签 chip 与站点按钮统一成同一枚"芯片"：
+   高度 30px、圆角/描边都取皮肤的 --sk_* token，字号统一 13px。
+   于是 classic 是 10px 圆角无描边、纸感是 4px 细描边、夜幕是 16px 青玉描边、
+   粗野是 0 圆角 2px 硬描边 —— 全部自动跟随皮肤，无需另写规则。 */
+html[data-layout="gazette"] .zyyo-main .left-tag-item {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+  margin: 0;
+  border-radius: var(--sk_radius, 10px);
+  border-width: var(--sk_border, 0px);
+  border-style: solid;
+  border-color: var(--sk_border_c, transparent);
+  box-shadow: none;
+}
+
+html[data-layout="gazette"] .left-sites {
+  flex-direction: row;
+  gap: 8px;
+  padding: 0;
+  /* 不再用 margin-left:auto 靠右 —— 博客页侧栏里有 6 个并排的 .left-sites 区块，
+     每个都 auto 会各往右推、叠着溢出视口。首页的「站点按钮靠右」改由
+     .left-tag 的 flex:1 撑开剩余空间来实现，效果一致。 */
+  margin-left: 0;
+  flex-shrink: 0;
+}
+
+html[data-layout="gazette"] .left-sites-title {
+  display: none;
+}
+
+html[data-layout="gazette"] #sitesContainer {
+  display: flex;
+  gap: 8px;
+}
+
+/* 站点按钮：收成与标签同样 30px 高的芯片，视觉上排成一条基准线。
+   圆角/描边/阴影不在这里声明 —— 交给 skins.css 的卡片规则，
+   这样它天然与标签用同一套 --sk_* token（classic 下则维持原版外观）。 */
+html[data-layout="gazette"] .zyyo-main .site-btn {
+  width: auto;
+  height: 30px;
+  padding: 0 12px;
+  gap: 8px;
+  font-size: 13px;
+}
+
+html[data-layout="gazette"] .zyyo-main .site-btn img {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+}
+
+/* 正文列承接从 .zyyo-main 转移过来的「限宽 + 居中」：
+   宽度仍是 --gz_max（等同改动前的 1360px），只是多了一条 margin auto。 */
+html[data-layout="gazette"] .zyyo-right {
+  width: 100%;
+  max-width: var(--gz_max);
+  margin: 0 auto;
+  padding: 46px var(--gz_pad) 88px;
+}
+
+/* 首屏：大字号主标题 */
+html[data-layout="gazette"] .welcome {
+  font-size: 4.4rem;
+  margin: 14px 0 18px;
+  letter-spacing: -0.01em;
+}
+
+html[data-layout="gazette"] .description {
+  font-size: 1.3rem;
+  max-width: 62ch;
+}
+
+/* 杂志双栏：第 1 组（项目）通栏，第 2 组（公告）在左，第 3 组（技能）在右。
+   这里用显式 grid-area 而不是自动排布 —— 自动排布会把右栏标题推到下一行，
+   导致左右两栏的标题不在同一水平线上。 */
+html[data-layout="gazette"] content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 0 34px;
+  align-items: start;
+}
+
+/* 分节标题改用 data-sec 定位，不再依赖 nth-child 序号 ——
+   首页每插/删一个模块都要重算 nth-child，之前已经因此错过一次。
+   现在加标题不会影响别的位置。 */
+html[data-layout="gazette"] content > .title[data-sec="sites"] {
+  grid-area: 1 / 1 / 2 / -1;
+}
+
+html[data-layout="gazette"] content > .projectList {
+  grid-area: 2 / 1 / 3 / -1;
+}
+
+/* 「最近」（最新文章 + 相册）通栏 —— 它内部已经是双栏，再套进杂志双栏会太碎 */
+html[data-layout="gazette"] content > .recent {
+  grid-area: 3 / 1 / 4 / -1;
+  /* grid 的 row-gap 是 0，模块间距全靠元素自身的 margin，
+     所以这里不能用 margin-top:0 —— 那会让它和上方 sites 卡片贴在一起。 */
+  margin-top: 24px;
+}
+
+html[data-layout="gazette"] content > .title[data-sec="announce"] {
+  grid-area: 4 / 1 / 5 / 2;
+}
+
+html[data-layout="gazette"] content > .bulletin-wrap {
+  grid-area: 5 / 1 / 6 / 2;
+  /* 原版 .bulletin-wrap 自带 margin-top:10px，在双栏里会把左栏整体下压 10px，
+     导致「公告」与「skills」两栏内容不在同一水平线。双栏下抹平它。 */
+  margin-top: 0;
+}
+
+html[data-layout="gazette"] content > .title[data-sec="skills"] {
+  grid-area: 4 / 2 / 5 / 3;
+}
+
+html[data-layout="gazette"] content > .skill {
+  grid-area: 5 / 2 / 6 / 3;
+}
+
+/* 侧栏在这个布局里被抽成顶栏的一条横排导航，
+   「最近文章」是竖排列表，塞进横条只会把顶栏撑高，直接隐藏。 */
+html[data-layout="gazette"] .left-recent {
+  display: none;
+}
+
+/* 项目卡：两列大卡 */
+html[data-layout="gazette"] .projectList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+html[data-layout="gazette"] .projectItem {
+  width: auto;
+  height: 132px;
+  padding: 22px 24px;
+}
+
+html[data-layout="gazette"] .projectItemLeft h1 {
+  font-size: 19px;
+}
+
+html[data-layout="gazette"] .projectItemLeft p {
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+html[data-layout="gazette"] .projectItemRight img {
+  width: 56px;
+  height: 56px;
+}
+
+/* 公告列表吸顶时避开顶部导航条 */
+html[data-layout="gazette"] .bulletin-list {
+  top: 84px;
+}
+
+@media (max-width: 1080px) {
+  html[data-layout="gazette"] content {
+    grid-template-columns: 1fr;
+  }
+
+  /* ⚠ 这里的重置必须带 !important：
+     上面那些 `content > .projectList { grid-area: 2/1/3/-1 }` 之类的具体规则
+     特异性更高（多一个类选择器），会把这条通配重置压掉。
+     一旦显式 grid-area 残留，网格会为「第 2 列」自动生成一个隐式列
+     → 看似单栏，实际仍是两列；且第 1 列被 1fr 压成几百像素（公告被挤窄）。
+     加了 !important 才真正回到「按 DOM 顺序纵向堆叠」的单栏。 */
+  html[data-layout="gazette"] content > * {
+    grid-area: auto / 1 / auto / -1 !important;
+  }
+}
+
+@media (max-width: 900px) {
+  /* ⚠ 原版 800px 断点会 display:none 掉 .zyyo-left，
+     而 gazette 的整条顶部导航就长在它上面 —— 不恢复的话手机上顶栏直接消失。 */
+  html[data-layout="gazette"] .zyyo-left {
+    display: flex;
+    position: static;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    padding: 12px 18px;
+  }
+
+  html[data-layout="gazette"] .left-tag {
+    flex: 1 1 100%;
+    order: 3;
+    /* 窄屏不再让标签横向滚动（滚动条在手机上不可见、标签会「跑出屏幕」），
+       改成换行展示，保证一个都不越界。 */
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  html[data-layout="gazette"] .left-sites {
+    margin-left: 0;
+  }
+
+  /* 顶栏在这个宽度会折成两行（实测高 111px），公告列表若仍按 84px 吸顶
+     就会被压在顶栏下面看不见。与 style.css 的 800px 策略保持一致：窄屏取消吸顶。 */
+  html[data-layout="gazette"] .bulletin-list {
+    position: static;
+    top: auto;
+  }
+
+  html[data-layout="gazette"] .zyyo-right {
+    padding: 28px 18px 64px;
+  }
+
+  html[data-layout="gazette"] .welcome {
+    font-size: 3rem;
+  }
+
+  html[data-layout="gazette"] .projectList {
+    grid-template-columns: 1fr;
+  }
+
+  /* 同上：顶栏已带头像，避免与内容区 .index-logo 重复成一屏两个头像 */
+  html[data-layout="gazette"] .index-logo {
+    display: none;
+  }
+}
+
+
+/* ==========================================================================
+   布局 C：poster —— 单栏居中 · 内容在上导航在下
+   --------------------------------------------------------------------------
+   头像升为主视觉、全部内容居中收窄成一条"海报流"；
+   侧栏整体下沉到内容之后，变成一排居中的胶囊（标签 + 站点导航）。
+   适合：作品集、个人名片式的呈现。
+   ========================================================================== */
+
+html[data-layout="poster"] .zyyo-main {
+  display: flex;
+  flex-direction: column;
+  max-width: 820px !important;
+  padding-top: 0;
+}
+
+html[data-layout="poster"] .zyyo-right {
+  order: 1;
+  width: 100%;
+  padding: 52px 24px 20px;
+}
+
+html[data-layout="poster"] .zyyo-left {
+  order: 2;
+  position: static;
+  bottom: auto;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 8px 0 44px;
+}
+
+/* 头像交给右栏的 .index-logo，侧栏里那个重复的隐藏掉 */
+html[data-layout="poster"] .logo {
+  display: none;
+}
+
+html[data-layout="poster"] .index-logo {
+  display: block;
+  width: 108px;
+  margin: 0 auto 6px;
+}
+
+html[data-layout="poster"] .zyyo-left .left-div {
+  width: auto;
+  margin-top: 0;
+  padding: 12px 18px;
+}
+
+html[data-layout="poster"] .left-des {
+  flex-direction: row;
+  gap: 16px;
+}
+
+html[data-layout="poster"] .left-des-item {
+  margin-bottom: 0;
+}
+
+html[data-layout="poster"] .left-tag {
+  padding: 12px 16px;
+  justify-content: center;
+}
+
+html[data-layout="poster"] .left-sites {
+  flex-direction: row;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+html[data-layout="poster"] .left-sites-title {
+  display: none;
+}
+
+html[data-layout="poster"] #sitesContainer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-layout="poster"] .site-btn {
+  width: auto;
+  padding: 9px 14px;
+}
+
+/* 全部居中 */
+html[data-layout="poster"] .welcome,
+html[data-layout="poster"] .description {
+  text-align: center;
+}
+
+html[data-layout="poster"] .welcome {
+  font-size: 3.6rem;
+  margin: 18px 0 16px;
+}
+
+/* 居中排版时，窄屏下 iconContainer 里的图标 + 开关总宽可能超过容器，
+   居中会让它「向两侧同时溢出」。允许换行即可彻底消除越界。 */
+html[data-layout="poster"] .iconContainer {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+html[data-layout="poster"] .bili-stats {
+  justify-content: center;
+}
+
+html[data-layout="poster"] .tanChiShe {
+  width: 100%;
+}
+
+html[data-layout="poster"] .quotes-area {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 16px 20px;
+}
+
+html[data-layout="poster"] content {
+  display: block;
+}
+
+html[data-layout="poster"] .title {
+  justify-content: center;
+  font-size: 1.3rem;
+  margin: 30px 0 14px;
+}
+
+html[data-layout="poster"] .title:hover {
+  transform: none;
+}
+
+/* 项目卡：两列文字卡（去掉图标，纯文字居中） */
+html[data-layout="poster"] .projectList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+html[data-layout="poster"] .projectItem {
+  width: auto;
+  height: 104px;
+  justify-content: center;
+  text-align: center;
+}
+
+html[data-layout="poster"] .projectItemRight {
+  display: none;
+}
+
+html[data-layout="poster"] .projectItemLeft,
+html[data-layout="poster"] .projectItem:hover .projectItemLeft {
+  width: 100%;
+  align-items: center;
+}
+
+html[data-layout="poster"] .projectItem:hover h1 {
+  font-size: 16px;
+}
+
+/* 公告：侧栏列表改成横向标签条 */
+html[data-layout="poster"] .bulletin-wrap {
+  flex-direction: column;
+}
+
+html[data-layout="poster"] .bulletin-sidebar {
+  width: 100%;
+}
+
+html[data-layout="poster"] .bulletin-list {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+  position: static;
+}
+
+html[data-layout="poster"] .bulletin-item {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+html[data-layout="poster"] .skill {
+  justify-content: center;
+}
+
+/* 手机上把标签/导航那一排立起来；这里特意不隐藏侧栏（比原版更好用） */
+@media (max-width: 800px) {
+  html[data-layout="poster"] .zyyo-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  html[data-layout="poster"] .left-des {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 700px) {
+  html[data-layout="poster"] .projectList {
+    grid-template-columns: 1fr;
+  }
+
+  html[data-layout="poster"] .welcome {
+    font-size: 2.6rem;
+  }
+}
+
+
+/* ==========================================================================
+   小屏头像 .index-logo 的定位参照
+   --------------------------------------------------------------------------
+   .index-logo 里那个头像框 <img> 用的是绝对定位（top:-15%;left:-10%;width:120%），
+   但 .index-logo 自己原先没有 position —— 于是参照系落到了 body 上，
+   图片被按「整屏宽度」放大，表现为页面顶部糊一大块图（窄屏撑出横向滚动条）。
+   该修正现已上移到 style.css 的 .index-logo 基础规则（对所有布局生效），
+   这里不再重复声明。
+   ========================================================================== */
+
+
+/* ==========================================================================
+   子页面宽度适配
+   --------------------------------------------------------------------------
+   相册 / 开源用 .container，百宝箱用 .treasure-wrap。
+   只调最大宽度，让子页面与首页保持同样的版面节奏，其余一律不动。
+   ========================================================================== */
+
+html[data-layout="rail"] .container,
+html[data-layout="rail"] .treasure-wrap {
+  max-width: 1080px;
+}
+
+html[data-layout="gazette"] .container,
+html[data-layout="gazette"] .treasure-wrap {
+  max-width: 1360px;
+}
+
+html[data-layout="poster"] .container,
+html[data-layout="poster"] .treasure-wrap {
+  max-width: 880px;
+}

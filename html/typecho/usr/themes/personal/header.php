@@ -11,7 +11,8 @@
     'author'   => _t('%s 发布的文章')
   ], '', ' - '); ?><?php $this->options->title(); ?></title>
   <link rel="stylesheet" href="<?php $this->options->themeUrl('style.css'); ?>">
-  <link rel="icon" href="<?php $this->options->siteUrl(); ?>static/img/favicon.ico">
+  <!-- favicon 在站点根的 data/config/ 下；原来拼的是 typecho/static/img/favicon.ico，该文件不存在 -->
+  <link rel="icon" href="/data/config/favicon.ico">
   <script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
   <?php $this->header(); ?>
 </head>

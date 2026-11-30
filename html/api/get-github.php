@@ -49,8 +49,9 @@ if ($dayOfWeek !== 0) {
 }
 
 // 获取用户名
+$caFile = __DIR__ . '/../data/github/cacert.pem';
 $ch = curl_init('https://api.github.com/graphql');
-curl_setopt_array($ch, [
+$opts = [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => [
         'Authorization: Bearer ' . $token,
@@ -59,7 +60,10 @@ curl_setopt_array($ch, [
     ],
     CURLOPT_POST => true,
     CURLOPT_POSTFIELDS => json_encode(['query' => 'query { viewer { login } }']),
-]);
+];
+// Windows 版 PHP 默认没有 CA 根证书，不加这句 GitHub 会直接 errno 60（SSL verify failed）
+if (file_exists($caFile)) $opts[CURLOPT_CAINFO] = $caFile;
+curl_setopt_array($ch, $opts);
 $resp = curl_exec($ch);
 $userData = json_decode($resp, true);
 $username = $userData['data']['viewer']['login'] ?? '';

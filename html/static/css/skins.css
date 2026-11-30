@@ -1,0 +1,425 @@
+/* ==========================================================================
+   界面风格（皮肤）系统  ·  skins.css
+   --------------------------------------------------------------------------
+   由 static/js/theme.js 读取后台「界面风格」设置后写入 html[data-skin="..."]。
+   本文件只负责「视觉性格」：配色 / 圆角 / 描边 / 阴影 / 字体 / 纹理；
+   布局与交互逻辑始终在 style.css，任何皮肤都不改写结构。
+
+   优先级（高 → 低）：
+     1. 后台手动设置的颜色与样式（theme.js 以行内变量 / !important 注入）
+     2. 当前皮肤声明在 html[data-skin="X"] 上的默认值（本文件）
+     3. root.css 的基础默认值（原版外观）
+
+   约定：所有颜色都走 --x_* 变量，root.css 会按明暗主题解析，
+         因此切换明暗时无需 JS 重新计算。
+
+   可选皮肤：
+     classic    经典    —— 不覆盖任何值，等价于改动前的外观（安全回退）
+     paper      纸感    —— 暖米纸底 / 衬线展示字 / 小圆角 / 发丝描边 / 几乎无阴影
+     nocturne   夜幕    —— 深邃冷调 / 大圆角 / 强毛玻璃 / 青玉点缀 / 彩色阴影
+     brutalist  粗野    —— 纯黑白高对比 / 2px 硬描边 / 零圆角 / 等宽字 / 硬阴影块
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   一、皮肤通用：变换过渡 + 结构性 token（由 --sk_* 驱动）
+   classic 用 :not() 排除，保证它的外观与改动前逐字节一致
+   -------------------------------------------------------------------------- */
+
+html[data-skin]:not([data-skin="classic"]) :is(.left-div, .projectItem, .iconItem, .switch,
+  .quotes-area, .bulletin-main, .bulletin-item, .site-btn, .tc-main, .album-card,
+  .repo-item, .card, .blog-post, .blog-post-full, .blog-comments-section,
+  .blog-post-nav a, .blog-pagination a, .skill-item, .photo-item,
+  /* 首页「最新文章 / 相册」两张卡与相册缩略图：
+     它们和 .projectItem、.bulletin-main 是同一层级的卡片，
+     漏在这里会表现为——粗野皮肤下别的卡片是粗黑边框、这两块却是光板，风格断层。 */
+  .recent-col, .photoGrid a) {
+  /* 圆角 / 阴影：皮肤给默认值，后台填写则被 !important 覆盖 */
+  border-radius: var(--sk_radius, 12px);
+  box-shadow: var(--sk_shadow, none);
+  /* 描边：皮肤给默认值 */
+  border-width: var(--sk_border, 0px);
+  border-style: solid;
+  border-color: var(--sk_border_c, transparent);
+}
+
+/* 过渡：让皮肤切换是「渐变」而不是「跳变」。只挑不影响既有动画的元素 */
+html[data-skin]:not([data-skin="classic"]) :is(.left-div, .projectItem, .quotes-area,
+  .bulletin-main, .bulletin-item, .site-btn, .tc-main, .album-card, .repo-item,
+  .card, .blog-post, .blog-post-full) {
+  transition: background-color .3s ease, color .3s ease, border-color .3s ease,
+              box-shadow .3s ease, border-radius .3s ease, transform .25s ease;
+}
+
+/* 皮肤默认字体族（后台「字体」设置会以更高优先级的 body 规则覆盖它） */
+
+/* --------------------------------------------------------------------------
+   二、classic · 经典
+   刻意不声明任何变量 → 完全回退到 root.css 的原版外观。
+   -------------------------------------------------------------------------- */
+/* （无覆盖，此处仅作占位说明） */
+
+/* --------------------------------------------------------------------------
+   三、paper · 纸感
+   温暖纸白、克制的小圆角、发丝描边、几乎不用阴影；
+   用「分隔线 + 留白」而不是「卡片堆叠」来划分内容。
+   -------------------------------------------------------------------------- */
+
+html[data-skin="paper"] {
+  /* 明暗色调 */
+  --x_bg_light: #f7f3ec;
+  --x_bg_dark: #171512;
+  --x_item_bg_light: #fffefb;
+  --x_item_bg_dark: #201d19;
+  --x_hover_light: #efe7da;
+  --x_hover_dark: #2b2723;
+  --x_text_light: #1e1b17;
+  --x_text_dark: #eee8dd;
+  --x_item_text_light: #6b6157;
+  --x_item_text_dark: #a79b8d;
+  --x_footer_light: #9a8f83;
+  --x_footer_dark: #7e7466;
+  --x_section_title_light: #2a251f;
+  --x_section_title_dark: #f2ebdf;
+  /* 强调色：赭石铁锈，饱和度 ~72%，不刺眼 */
+  --x_theme_light: #b0501c;
+  --x_theme_dark: #dd8a4e;
+  /* 毛玻璃透明度（开启毛玻璃时生效） */
+  --x_glass_pct: 72%;
+  /* 结构性 token */
+  --sk_radius: 4px;
+  --sk_shadow: none;
+  --sk_border: 1px;
+  --sk_border_c: color-mix(in srgb, #6b6157 14%, transparent);
+  --font_family: "body", "PingFang SC", "Microsoft YaHei", sans-serif;
+  /* 皮肤局部用色 */
+  --text_bg_color: #f0e7d9;
+  --left_tag_item: #efe8db;
+  --fill: #3a342c;
+}
+
+html[data-skin="paper"] .welcome {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  margin: 26px 0 22px;
+}
+
+/* 展示字用衬线，和正文形成编辑感的对比 */
+html[data-skin="paper"] .gradientText {
+  font-family: Georgia, "Songti SC", "SimSun", serif;
+  font-style: italic;
+}
+
+html[data-skin="paper"] .description {
+  line-height: 1.75;
+  max-width: 46ch;
+}
+
+/* 区块标题：下方一条发丝线代替厚重感 */
+html[data-skin="paper"] .title {
+  font-weight: 600;
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+  color: var(--section_title_color);
+  border-bottom: 1px solid color-mix(in srgb, var(--main_text_color) 12%, transparent);
+  padding-bottom: 0.55em;
+  margin: 34px 0 18px;
+}
+
+html[data-skin="paper"] .title svg {
+  width: 18px;
+  height: 18px;
+  opacity: 0.7;
+}
+
+/* 悬停时只做极轻微的抬升 + 一圈柔光 */
+html[data-skin="paper"] :is(.projectItem, .left-div, .blog-post):hover {
+  box-shadow: 0 6px 20px -10px color-mix(in srgb, #6b6157 55%, transparent);
+}
+
+/* 语录区：当作一段引言处理，弱化容器 */
+html[data-skin="paper"] .quotes-area {
+  background: transparent;
+  border-width: 0 0 0 3px;
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--purple_text_color) 55%, transparent);
+  border-radius: 0;
+  padding: 2px 4px 2px 18px;
+}
+
+/* 页脚去掉底色，融进纸面 */
+html[data-skin="paper"] footer {
+  background: transparent;
+  border-top: 1px solid color-mix(in srgb, var(--main_text_color) 9%, transparent);
+  padding: 22px 12px;
+  letter-spacing: 0.04em;
+}
+
+/* --------------------------------------------------------------------------
+   四、nocturne · 夜幕
+   冷调深色 + 大圆角 + 强毛玻璃；边缘 1px 内高光模拟玻璃折射，
+   阴影带青调而不是纯黑；背景有极淡的环境光。
+   -------------------------------------------------------------------------- */
+
+html[data-skin="nocturne"] {
+  --x_bg_light: #eef1f5;
+  --x_bg_dark: #0b0e12;
+  --x_item_bg_light: #ffffff;
+  --x_item_bg_dark: #171d27;
+  --x_hover_light: #e2e8ee;
+  --x_hover_dark: #212b38;
+  --x_text_light: #14181d;
+  --x_text_dark: #e6edf4;
+  --x_item_text_light: #5a6672;
+  --x_item_text_dark: #8b9aa8;
+  --x_footer_light: #8b96a2;
+  --x_footer_dark: #67737f;
+  --x_section_title_light: #0f1317;
+  --x_section_title_dark: #dfe8f0;
+  /* 强调色：青玉 */
+  --x_theme_light: #17706a;
+  --x_theme_dark: #2ec4b6;
+  --x_glass_pct: 72%;
+  /* 大圆角 + 内高光 + 带青调的投影 */
+  --sk_radius: 16px;
+  --sk_border: 1px;
+  --sk_border_c: color-mix(in srgb, var(--purple_text_color) 18%, transparent);
+  --sk_shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+               0 10px 28px -14px rgba(4, 28, 32, 0.55);
+  --font_family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Microsoft YaHei", sans-serif;
+  --text_bg_color: color-mix(in srgb, #17706a 14%, transparent);
+  --left_tag_item: color-mix(in srgb, #17706a 9%, transparent);
+  --fill: #64707c;
+}
+
+html[data-skin="nocturne"][data-theme="Dark"] {
+  --sk_shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07),
+               0 14px 34px -16px rgba(0, 0, 0, 0.85);
+  --left_tag_item: rgba(255, 255, 255, 0.05);
+  --fill: #97a3b0;
+  /* 夜幕主题下把贡献图/贪吃蛇也换成冷色系，避免绿色跳色 */
+  --cb: #ffffff0a;
+  --ce: #1b222a;
+  --c0: #1b222a;
+  --c1: #0d3b39;
+  --c2: #146b60;
+  --c3: #1f9e8c;
+  --c4: #2ec4b6;
+  --cs0: #d7fbf6;
+  --cs1: #a5efe6;
+  --cs2: #63dfcf;
+  --cs3: #2ec4b6;
+}
+
+/* 环境光：两团极淡的青色光晕，打破纯平的暗色背景 */
+html[data-skin="nocturne"] .zyyo-main {
+  position: relative;
+}
+
+html[data-skin="nocturne"] .zyyo-main::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 560px at 12% -8%, color-mix(in srgb, var(--purple_text_color) 13%, transparent), transparent 68%),
+    radial-gradient(820px 460px at 108% 18%, color-mix(in srgb, var(--purple_text_color) 9%, transparent), transparent 70%);
+}
+
+/* 悬停：边框从淡色提到强调色，模拟「聚光」 */
+html[data-skin="nocturne"] :is(.projectItem, .left-div, .blog-post, .album-card):hover {
+  border-color: color-mix(in srgb, var(--purple_text_color) 45%, transparent);
+}
+
+html[data-skin="nocturne"] .welcome {
+  letter-spacing: -0.03em;
+}
+
+html[data-skin="nocturne"] .title {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+html[data-skin="nocturne"] .left-tag-item {
+  border-width: 1px;
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--purple_text_color) 22%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   五、brutalist · 粗野
+   纯黑白高对比、2px 硬描边、零圆角、等宽字体；
+   悬停用「位移 + 硬阴影块」模拟实体按压。
+   -------------------------------------------------------------------------- */
+
+html[data-skin="brutalist"] {
+  --x_bg_light: #ffffff;
+  --x_bg_dark: #0d0d0d;
+  --x_item_bg_light: #ffffff;
+  --x_item_bg_dark: #141414;
+  --x_hover_light: #f2f2f2;
+  --x_hover_dark: #1f1f1f;
+  --x_text_light: #000000;
+  --x_text_dark: #ffffff;
+  --x_item_text_light: #3b3b3b;
+  --x_item_text_dark: #b8b8b8;
+  --x_footer_light: #5c5c5c;
+  --x_footer_dark: #8a8a8a;
+  --x_section_title_light: #000000;
+  --x_section_title_dark: #ffffff;
+  /* 强调色：烈焰橙红（粗野风格刻意用高饱和，属风格需要） */
+  --x_theme_light: #d43d1a;
+  --x_theme_dark: #ff5c33;
+  --x_glass_pct: 100%;
+  --sk_radius: 0px;
+  --sk_shadow: none;
+  --sk_border: 2px;
+  --sk_border_c: var(--main_text_color);
+  --font_family: "Consolas", "Monaco", "Courier New", "Microsoft YaHei", monospace;
+  --text_bg_color: color-mix(in srgb, #d43d1a 16%, transparent);
+  --left_tag_item: transparent;
+  --fill: #000000;
+}
+
+html[data-skin="brutalist"][data-theme="Dark"] {
+  --sk_border_c: #ffffff;
+  --fill: #ffffff;
+  --c0: #1f1f1f;
+  --c1: #4a4a4a;
+  --c2: #7a7a7a;
+  --c3: #b0b0b0;
+  --c4: #ff5c33;
+  --cs0: #ffe3d9;
+  --cs1: #ffb59c;
+  --cs2: #ff8259;
+  --cs3: #ff5c33;
+}
+
+html[data-skin="brutalist"] :is(.title, .welcome, .gradientText, .left-sites-title,
+  .bulletin-title, .skill-item-name, .proj-meta) {
+  font-family: "Consolas", "Monaco", "Courier New", monospace;
+}
+
+html[data-skin="brutalist"] .title {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+  border-bottom: 2px solid var(--main_text_color);
+  padding-bottom: 0.4em;
+}
+
+/* gradientText 在粗野风格里不用渐变，直接实色 */
+html[data-skin="brutalist"] .gradientText {
+  background-image: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--purple_text_color);
+  animation: none;
+  font-family: "Consolas", "Monaco", monospace;
+}
+
+html[data-skin="brutalist"] .left-tag-item {
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--main_text_color);
+  border-radius: 0;
+  font-weight: 700;
+}
+
+/* 悬停：整块向左上位移，右下留出实色阴影块 */
+html[data-skin="brutalist"] :is(.projectItem, .left-div, .blog-post, .album-card,
+  .site-btn, .bulletin-item):hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 4px 4px 0 0 var(--purple_text_color);
+}
+
+html[data-skin="brutalist"] :is(.projectItem, .blog-post, .album-card):active {
+  transform: translate(0, 0);
+  box-shadow: none;
+}
+
+html[data-skin="brutalist"] footer {
+  border-top: 2px solid var(--main_text_color);
+  font-family: "Consolas", "Monaco", monospace;
+  letter-spacing: 0.08em;
+}
+
+/* --------------------------------------------------------------------------
+   六、UI 效果层（可单独开关，不依赖皮肤）
+   -------------------------------------------------------------------------- */
+
+/* 6.1 颗粒 / 噪点：一层固定的 SVG 噪声，用来打破数字画面的「纯平感」
+   由 theme.js 写入 html.grain-on 开启 */
+html.grain-on body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  opacity: var(--grain_opacity, 0.045);
+  mix-blend-mode: soft-light;
+}
+
+/* 6.2 动效总开关：theme.js 写入 html.no-motion 关闭全部过渡与动画 */
+html.no-motion *,
+html.no-motion *::before,
+html.no-motion *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* 加载动画与「换一句」打字光标属于功能性动效，保留 */
+html.no-motion #zyyo-loading-center {
+  animation: zoom 0.8s ease-in-out infinite !important;
+}
+
+html.no-motion #quotesText .typed-cursor {
+  animation: blink 0.8s step-end infinite !important;
+}
+
+/* 6.3 入场动效：卡片依次淡入上浮（用 backwards 填充，动画结束后不残留样式，
+   因此不会覆盖 hover 的 transform）。classic 皮肤不加，保持原版静态观感。 */
+@keyframes sk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+html[data-skin]:not([data-skin="classic"]) :is(.projectItem, .album-card, .blog-post) {
+  animation: sk-rise 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+}
+
+html[data-skin]:not([data-skin="classic"]) :is(.projectItem, .album-card, .blog-post):nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+html[data-skin]:not([data-skin="classic"]) :is(.projectItem, .album-card, .blog-post):nth-child(3) {
+  animation-delay: 0.12s;
+}
+
+html[data-skin]:not([data-skin="classic"]) :is(.projectItem, .album-card, .blog-post):nth-child(4) {
+  animation-delay: 0.18s;
+}
+
+html[data-skin]:not([data-skin="classic"]) :is(.projectItem, .album-card, .blog-post):nth-child(n + 5) {
+  animation-delay: 0.24s;
+}
+
+/* 6.4 尊重系统「减少动态效果」偏好（无障碍） */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
