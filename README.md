@@ -1,91 +1,228 @@
 # 个人网站
 
-基于 Typecho + ZYYO666/homepage 的个人主页与博客系统。
+基于 Typecho 的个人主页 + 博客系统。前端零框架、零构建，纯 HTML / CSS / JS + JSON + PHP。
 
-## 本地运行
+4 套皮肤 × 4 种布局 × 动态壁纸，全部在后台点选切换，任意组合互不冲突。
 
-### 环境要求
-
-- PHP 7.4+（需启用 SQLite 扩展）
-- 操作系统：Windows / Linux / macOS
-
-验证方法：
-
-```
-php -v
-```
-
-若未安装，请前往 https://php.net/downloads 下载，安装时勾选 SQLite 支持。
-
-### 启动步骤
-
-1. 进入项目目录
-
-2. 执行对应系统的启动脚本：
-
-   | 系统 | 命令 |
-   |------|------|
-   | Windows PowerShell | `.\start-dev.ps1` |
-   | Windows CMD | `start-dev.bat` |
-   | Linux / macOS | `bash start-dev.sh` |
-
-   启动脚本使用 PHP 内置开发服务器，监听 `localhost:8080`。
-
-3. 打开浏览器访问 http://localhost:8080
-
-4. 管理后台地址 http://localhost:8080/typecho/admin/
-
-   - 用户名：`admin`
-   - 密码：`admin123`
-
-5. 登录后，在顶部导航栏依次点击 **控制台 → 插件**，找到 **HomepageAdmin**，点击 **启用**。
-
-   启用后顶部导航栏会出现"主页配置""站点链接""社交链接""语录管理"四个管理项。
-
-### 启动脚本说明
-
-`start-dev.ps1` 会以独立进程启动 PHP 服务器（不占用控制台窗口），关闭需在任务管理器中结束 php.exe 进程。
+> 仓库里的 `html/data/` 是我自己的站点内容（头像、相册、语录、友链、配置）。
+> 想拿去当模板用，直接把 `data/` 里的内容清掉换成你自己的即可，代码不需要动。
 
 ---
 
-## 生产部署（Linux + Nginx）
+## 特性
 
-三种方式，按顺手程度选。
+| 层 | 内容 |
+|---|---|
+| **界面** | 4 套皮肤（经典 / 纸感 / 夜幕 / 粗野）× 4 种布局（原版 / 侧轨 / 杂志 / 海报）× 明暗双主题 |
+| **壁纸** | WebGL 动态背景：黑洞 / 焦散 / 水墨；也支持上传自己的视频或 HTML 页面，明暗各配一张 |
+| **内容** | 博客（Typecho）、相册、开源项目、百宝箱、工具箱、公告、语录、技能标签 |
+| **后台** | 18 个设置卡片，左栏分类 + 右栏详情，改完保存即生效，不碰代码 |
+| **部署** | Windows 一键推送上线 / Linux 一条命令装完 / 手动配 nginx 三种方式 |
+| **可选** | 后台美化插件 AdminSkin、贡献图贪吃蛇、自定义 `<head>` 与 CSS |
 
-### 方式一：Windows 一键推上线（推荐）
+技术约束：无框架、无打包、无 npm。所有文件改完直接刷新就生效。
 
-双击 `deploy.bat`，或：
+---
 
-```powershell
-.\deploy.ps1 deploy
+## 快速开始
+
+### 环境要求
+
+- **PHP 7.4+**（推荐 8.1+，Typecho 1.2 的要求）
+- 必需扩展：`sqlite3`、`curl`、`mbstring`、`zip`、`xml`、`gd`
+- 数据库：SQLite（无需另装 MySQL）
+
+> ⚠️ 是 `sqlite3`，**不是** `pdo_sqlite`。装错了首页直接白屏。
+
+验证：
+
+```bash
+php -v
+php -m | grep -i sqlite
 ```
 
-第一次运行会问服务器地址 / SSH 用户 / 部署路径 / 域名，存进 `deploy.conf`，以后一条命令搞定。整个流程：打包 → 上传 → 远程装依赖 → 配 nginx → 设权限 → 五项自检。
+### 本地运行
 
-想先看会打包什么、不真的上传：
+```bash
+# Windows PowerShell
+.\start-dev.ps1
 
-```powershell
-.\deploy.ps1 deploy -DryRun
+# Windows CMD
+start-dev.bat
+
+# Linux / macOS
+bash start-dev.sh
 ```
 
-它会列出包里有没有 `index.html`、`data/config/config.json`、数据库、媒体库，以及排除了哪些。
+脚本用 PHP 内置服务器，监听 `localhost:8080`，然后打开：
 
-**首次部署 vs 后续更新**：脚本会先探服务器上有没有 `data/config/config.json`。没有 → 连 `data/` 一起传；已有 → 只更新代码，不动 `data/`、数据库和 `uploads/`，线上内容不会被覆盖。要强制推数据就加 `-WithData`。
+| 页面 | 地址 |
+|---|---|
+| 主页 | http://localhost:8080 |
+| 后台 | http://localhost:8080/typecho/admin/ |
 
-> **改了 CSS / JS 的话**：nginx 对 `/static/` 是 30 天强缓存，URL 不变浏览器就不会重新取。
-> `deploy.ps1` 打包前会自动跑 `_tools/fingerprint_assets.py` 写 `?v=<内容哈希>`，手动传文件时记得自己跑一次，否则老访客还是看旧样式。
+默认账号 `admin` / `admin123` —— **上线前必须改**。
+
+### 首次进入后台
+
+登录后依次点 **控制台 → 插件 → HomepageAdmin → 启用**。
+
+启用后左侧出现「主页管理」，顶部分组是 18 个设置卡片。
+插件是幂等的，重复启用不会产生重复菜单。
+
+---
+
+## 界面系统
+
+三套系统互相正交，任意组合都能用：**皮肤决定「长什么样」，布局决定「怎么排」，壁纸决定「背景是什么」**。
+
+### 皮肤（4 套）
+
+| 标识 | 名称 | 特点 |
+|---|---|---|
+| `classic` | 经典 | 改动前的原版外观：暖橙强调色、中等圆角、无额外装饰，保守稳妥 |
+| `paper` | 纸感 | 暖米纸底 + 衬线展示字 + 发丝描边，留白多、几乎不用阴影，像排版讲究的杂志 |
+| `nocturne` | 夜幕 | 冷调深色 + 大圆角 + 强毛玻璃，青玉色点缀，背景有极淡环境光晕 |
+| `brutalist` | 粗野 | 纯黑白高对比 + 2px 硬描边 + 零圆角 + 等宽字，悬停时整块位移并压出实色阴影 |
+
+后台「界面风格」卡片切换，`accentFollowSkin` 控制强调色是否跟随皮肤。
+
+### 布局（4 种）
+
+| 标识 | 名称 | 结构 |
+|---|---|---|
+| `default` | 原版 | 左侧 sticky 信息栏 + 右侧通栏内容，零额外规则 |
+| `rail` | 侧轨 | 左栏整屏固定、自带滚动条，项目卡变整行横条，导航始终可见 |
+| `gazette` | 杂志 | 左栏抽平成吸顶横导航，正文左右双栏（公告在左、技能在右），项目卡放大成两列 |
+| `poster` | 海报 | 头像升为主视觉，内容居中收窄成单栏，标签与站点导航下沉成一排胶囊 |
+
+后台「界面布局」卡片切换。四种布局只改结构属性，不改圆角/阴影/边框/颜色，所以换布局不会破坏皮肤。
+
+### 动态壁纸
+
+引擎在 `html/static/js/wallpaper/`，默认走内置 WebGL 场景：
+
+| 场景 | 默认用于 |
+|---|---|
+| `blackhole` | 暗色（黑洞吸积盘） |
+| `caustics` | 亮色（水面焦散） |
+| `ink` | 可手动指定（水墨扩散） |
+
+也可以换成自己的素材：后台「动态壁纸」卡里上传文件到 `html/wallpapers/`，然后选择「使用我上传的文件」。
+
+- 支持 **视频**（mp4 / webm）和 **HTML 页面**（sandbox iframe）
+- 明色、暗色可以各配一张，也可以只配一张通用
+- 文件缺失或解码失败会自动回落到内置场景，不会留一块白背景
+- 遮罩浓度、模糊程度、是否只压暗色，都在同一个卡片里调
+
+详见 [WALLPAPER_GUIDE.md](./WALLPAPER_GUIDE.md)。
+
+---
+
+## 内容系统
+
+### 站点卡片
+
+主页中间那排大卡片，目前是 **博客 / 相册 / 开源 / 百宝箱** 四张。
+名称、描述、链接都能在后台「站点卡片」里改；链接留空就用代码里的默认路径。
+
+> 卡宽写死在 CSS 里是 25%，一排正好四张。要加第五张得先改布局规则。
+
+### 相册
+
+`html/gallery/` 是前端，数据在 `html/data/gallery/`，后台「相册管理」上传图片、建相册、排序。
+
+### 百宝箱
+
+`html/treasure/` —— 收藏的链接与资源，按分类组织，数据在 `html/data/treasure/`。
+顶部有「收藏 / 工具箱」两个切换页签。
+
+### 工具箱
+
+`html/treasure/?tab=tools`
+
+**丢一个文件夹进 `html/tools/<slug>/` 就会自动出现在列表里**，不需要改任何代码。
+`get-tools.php` 会扫目录、找入口文件（优先 `index.html`）、读 `info.json` 拿标题描述。
+
+> **仓库里不含具体工具**：`html/tools/` 只保留一个空目录占位（`.gitkeep`），
+> 下面三个工具属自用，没有入库。clone 下来工具箱是空的，放自己的进去就行。
+> 部署不受影响——`deploy.ps1` 直接打包 `html/` 整个目录上传，不经过 git。
+
+内置三个（本机才有）：
+
+| 工具 | 说明 |
+|---|---|
+| JSON 格式化 | 格式化、压缩、校验 JSON，纯本地运行 |
+| 时间戳转换 | 秒 / 毫秒与日期互转 |
+| Q 弹动图生成器 | 图片转果冻 / 摇摆 / 旋转动图，导出 GIF |
+
+`info.json` 字段：`name`、`desc`、`cat`、`tags`、`icon`、`entry`、`order`、`hidden`。
+工具页是独立跳转页，只引 `theme.js` + `root.css` + `skins.css`，不加载主页样式，所以不会拖慢首页。
+
+详见 [EXTOOLS_DESIGN.md](./EXTOOLS_DESIGN.md)。
+
+### 语录 / 公告 / 技能
+
+| 类型 | 存放位置 | 说明 |
+|---|---|---|
+| 语录 | `html/data/notes/*.json` | JSON 数组，随机展示带打字机效果，洗牌袋保证不重复 |
+| 公告 | `html/data/announcements/` | 支持 Markdown（自带极简渲染，不依赖 CDN） |
+| 技能 | `html/data/skills/skills.json` | 标签图标，可排序 |
+
+---
+
+## 管理后台
+
+`http://你的域名/typecho/admin/` → 左侧「主页管理」，18 个卡片：
+
+| 分组 | 卡片 |
+|---|---|
+| **内容** | 基本信息 · 个人介绍 · 头像与显示控制 · 站点卡片 · 公告管理 · 技能管理 |
+| **外观** | 界面布局 · 界面风格 · 背景设置 · 动态壁纸 · 主题与样式 |
+| **内容扩展** | 左侧站点 · 相册管理 · 工具箱 · 百宝箱 · 百宝箱装饰 |
+| **其它** | 语录与 API 设置 · 高级设置 |
+
+设置页是「左栏分类 + 右详情」的单页结构，切换卡片不刷新、不丢未保存的输入。
+
+「主题与样式」里能调七组明暗配色、卡片圆角/阴影、内容区宽度、基础字号、字体、强调色。
+颜色项支持「取色器 + 文本框」双输入，清空文本框即恢复该项默认。
+
+详见 [ADMIN_UI_DESIGN.md](./ADMIN_UI_DESIGN.md)。
+
+### 后台美化（可选）
+
+`AdminSkin` 插件让 Typecho 后台本身也跟随前台皮肤配色。不启用就是原生后台，随时可关。
+
+详见 [ADMIN_SKIN_PLAN.md](./ADMIN_SKIN_PLAN.md)。
+
+---
+
+## 部署
+
+三种方式，详细步骤见 [DEPLOY_GUIDE.md](./DEPLOY_GUIDE.md)。
+
+### 方式一：Windows 一键推送（推荐）
+
+```powershell
+.\deploy.ps1 deploy           # 双击 deploy.bat 等效
+.\deploy.ps1 deploy -DryRun   # 只打包，看会传什么
+```
+
+流程：打包 → 上传 → 远程装 nginx + php-fpm + 扩展 → 配 nginx → 设权限 → 五项自检。
+首次运行问一遍服务器地址 / 用户 / 路径 / 域名，存进 `deploy.conf`，之后不用再填。
+
+**首次 vs 更新**：脚本先探服务器上有没有 `data/config/config.json`。
+没有 → 连 `data/` 和数据库一起传；已有 → 只更新代码，不动线上内容和媒体库。强制推数据加 `-WithData`。
 
 ### 方式二：服务器上直接跑
 
 ```bash
-sudo bash deploy.sh                                    # 内网 / 还没绑域名
+sudo bash deploy.sh
 sudo bash deploy.sh --domain=blog.example.com
-sudo bash deploy.sh --domain=blog.example.com --https --email=me@example.com
+sudo bash deploy.sh --domain=blog.example.com --https --email=you@example.com
 ```
 
-做四件事：装 nginx + php-fpm + PHP 扩展、调 `setup-nginx.sh` 生成配置、设目录权限、跑五项自检（首页 / 后台 / 数据库是否 403 / 前端配置 / 接口）。
-
-`--https` 需要域名已解析到本机、80 端口能从公网访问。不加就只跑 HTTP。
+只支持 Debian / Ubuntu 系（脚本用 apt）。CentOS / Alpine 请走方式三。
 
 ### 方式三：只配 nginx
 
@@ -93,45 +230,30 @@ sudo bash deploy.sh --domain=blog.example.com --https --email=me@example.com
 bash setup-nginx.sh
 ```
 
-只做：检测 PHP-FPM → 生成 Nginx 配置 → 设置上传限制（150MB）→ 重载 Nginx → 设置目录权限。依赖要自己装好。
+只做：检测 PHP-FPM → 生成配置 → 设上传限制（PHP 150MB / nginx 放行 160MB）→ 重载 nginx → 设目录权限。依赖要自己装。
 
-### 手动配置 Nginx
-
-修改 `nginx-blog.conf.example` 中的 `root` 路径为实际路径，然后：
-
-```bash
-sudo cp nginx-blog.conf.example /etc/nginx/sites-available/my-site.conf
-sudo ln -s /etc/nginx/sites-available/my-site.conf /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-### 必装的 PHP 扩展
-
-```bash
-sudo apt install -y php-fpm php-sqlite3 php-curl php-mbstring php-zip php-xml
-```
-
-Typecho 用的是 **sqlite3** 扩展（不是 `pdo_sqlite`），缺了直接白屏。`php-zip` 只影响后台「数据备份」打包，缺了会退回 `PharData`。
-
-### 目录权限（4 处需要写权限）
-
-| 路径 | 为什么 |
-|---|---|
-| `html/data/` | 后台改配置、上传头像/壁纸/相册、各类缓存 |
-| `html/tools/` | 后台导入工具时往这里建文件夹 |
-| `html/wallpapers/` | 后台「动态壁纸」上传的视频 / HTML 页面 |
-| `html/typecho/usr/` | SQLite 数据库 + 媒体库上传 |
-| 其余全部 | 只读 |
+### 需要写权限的目录
 
 ```bash
 sudo chown -R www-data:www-data html/data html/tools html/wallpapers html/typecho/usr
-sudo chmod -R 755 html
-sudo chmod 600 html/typecho/config.inc.php html/data/github/token.txt
 ```
 
-### 别删这几条安全规则
+| 路径 | 为什么 |
+|---|---|
+| `html/data/` | 配置、头像、相册、壁纸配置、各种缓存 |
+| `html/tools/` | 后台导入工具时建文件夹 |
+| `html/wallpapers/` | 后台上传的视频 / HTML 壁纸 |
+| `html/typecho/usr/` | SQLite 数据库 + 媒体库 |
 
-`nginx-blog.conf.example` 和 `setup-nginx.sh` 里都有，**两处必须同步**：
+⚠️ **`html/data/` 不能设成 `deny all`** —— 头图、相册、图标都是前端直读的。
+
+### 上线后必改两处
+
+1. **站点地址**：后台 → 设置 → 基本设置，改成 `https://你的域名/typecho/`。
+   不改的话登录后会往 `localhost` 跳。改完当前登录失效，重登一次。
+2. **默认密码**：`admin123` 上线等于没锁门，顺手改掉。
+
+### 别删这几条 nginx 规则
 
 ```nginx
 location ^~ /typecho/usr/ {
@@ -140,181 +262,129 @@ location ^~ /typecho/usr/ {
 }
 ```
 
-- 没有它，`/typecho/usr/typecho.db` 会被当成普通静态文件**直接下载**，整库（管理员密码哈希、文章、配置）就此泄露。PHP 内置服务器没这个概念，本地永远测不出来。
-- 必须用 `^~` 前缀而不能写成正则：nginx 的正则 location 是「按书写顺序第一个匹配就生效」，`location ~ \.php$` 排在前面，会把所有 .php 请求先接管，后面再 deny 永远轮不到。
-- `usr/` 不能整目录 `deny all`：`usr/uploads/` 是媒体库图片、`usr/plugins/AdminSkin/admin-skin.css` 也要能被前端取到。
+没有它，`/typecho/usr/typecho.db` 会被当静态文件**直接下载** —— 管理员密码哈希、全部文章、站点配置一次泄露。
+PHP 内置服务器没有这个概念，**本地永远测不出来**。
 
-同批规则还挡掉了 `/typecho/var/`（类库，直接访问报错会暴露绝对路径）、`/typecho/config.inc.php`、`/typecho/install.php` 与 `/typecho/install/`。
+必须用 `^~` 前缀：nginx 的正则 location 按书写顺序首个命中即生效，前面的 `location ~ \.php$` 会把请求先接走。
 
-### 部署后必改 siteUrl
+规则在 `nginx-blog.conf.example` 和 `setup-nginx.sh` **两处**，改一处必须同步另一处。
 
-后台 → 设置 → 基本设置 → 站点地址，改成 `https://你的域名/typecho/`。
+### 改了 CSS / JS 之后
 
-改之前数据库里存的是 `http://localhost/typecho/`，不改的话登录后会往 localhost 跳。改完当前登录态会失效（Cookie 前缀按 siteUrl 算），重新登录一次即可。
-
----
-
-## 管理后台功能
-
-访问 `http://你的域名/typecho/admin/`，启用 HomepageAdmin 插件后顶部导航栏包含：
-
-### 主页配置
-
-管理主页显示内容，按区块组织：
-
-| 区块 | 管理内容 |
-|------|---------|
-| 基本信息 | 站点名称、标题、描述、问候语、所有者 |
-| 个人介绍 | 介绍文字、位置、角色、标签、页脚 |
-| 头像与显示控制 | 头像及头像框上传、显隐控制、默认主题 |
-| 语录与 API 设置 | 语录文件选择、打字速度、Bilibili UID、GitHub Token |
-| 站点卡片 | 主页四个卡片（博客/相册/工具箱/百宝箱）的名称、描述和链接 |
-| 公告管理 | 新增/编辑/重命名/删除公告，支持 Markdown |
-| 技能管理 | 添加/删除/排序技能图标 |
-| 界面布局 | 4 套结构一键切换（原版/侧轨/杂志/海报），与界面风格完全正交 —— 4 布局 × 4 风格可任意组合 |
-| 界面风格 | 4 套皮肤一键切换（经典/纸感/夜幕/粗野）+ 毛玻璃、颗粒、描边、动效开关 + 强调色策略 |
-| 背景设置 | 背景图上传、填充方式、对齐位置、滚动行为、遮罩浓度、毛玻璃模糊与卡片透明度 |
-| 主题与样式 | 主题色（明暗两套+预设色板）、七组明暗配色、卡片圆角/阴影、内容区宽度、基础字号、字体 |
-| 高级设置 | 自定义 `<head>` 代码、自定义 CSS |
-
-#### 背景设置
-
-| 设置项 | 说明 |
-|--------|------|
-| 背景图片 | 上传 jpg/png/webp/gif，自动存储至 `data/bg/` |
-| 填充方式 | 铺满 / 完整显示 / 拉伸铺满 / 原始大小 |
-| 对齐位置 | 居中 / 顶部 / 底部 / 靠左 / 靠右 |
-| 滚动行为 | 固定不动 / 随页面滚动 |
-| 遮罩不透明度 | 范围 0~1，控制背景图上的遮罩层浓度 |
-| 毛玻璃模糊强度 | 0-50px，0 为关闭 |
-| 毛玻璃卡片透明度 | 范围 0~1，开启毛玻璃时卡片底色透明度，默认 0.55 |
-
-#### 主题与样式
-
-| 设置项 | 说明 |
-|--------|------|
-| 主题色 | 亮色/暗色两套 + 预设色板，修改全站强调色与渐变 |
-| 明暗两套颜色 | 页面底色、卡片背景、悬停边框色、正文、卡片正文、辅助文字、区块标题；留空=默认 |
-| 卡片圆角 | 0-30px，统一卡片圆角 |
-| 卡片阴影 | 无 / 轻 / 中 / 重 |
-| 内容区最大宽度 | 主页内容区宽度（px） |
-| 基础字号 | 全局字号基准（px） |
-| 字体 | 默认 / 系统 / 黑体 / 楷体 / 衬线 / 等宽 |
-
-> 颜色项支持「取色器 + 文本框」双输入，清空文本框即恢复该项默认配色。
-
-### 站点链接
-
-管理主页左侧栏的快捷站点按钮。每个站点存储为 `data/sites/<标识>/` 下的 `info.json`，支持图标上传。
-
-### 社交链接
-
-管理主页顶部社交图标栏。支持两种行为类型：
-- **link** — 点击跳转 URL
-- **pop** — 点击弹窗显示图片（二维码/图片）
-
-### 语录管理
-
-语录文件以 JSON 数组格式存放在 `data/notes/`：
-
-```json
-["一句语录", "另一句语录"]
-```
-
-可在"主页配置"中切换生效文件、调整打字速度。
-
-### 密码重置
+nginx 对 `/static/` 是 30 天 `immutable` 缓存，URL 不变浏览器就永远用旧的。
 
 ```bash
-sqlite3 html/typecho/usr/typecho.db
-UPDATE typecho_users SET password = '$P$BXXXXXXX' WHERE uid = 1;
-.quit
+python _tools/fingerprint_assets.py           # 给引用加 ?v=<内容哈希>
+python _tools/fingerprint_assets.py --check   # 只检查
 ```
 
-或删除 `html/typecho/usr/typecho.db` 后访问 `install.php` 重新安装。
-
----
-
-## GitHub Token 配置
-
-用于主页贡献图显示和开源项目列表。
-
-1. 访问 https://github.com/settings/tokens 生成 classic token（勾选 `public_repo` 权限）
-2. 将 Token 写入 `html/data/github/token.txt`
-3. 或在管理后台"主页配置→语录与 API 设置"中填写
-
-不配置不影响网站运行，仅贡献图和开源项目列表不显示。
+内容没变 → URL 不变 → 缓存继续命中；内容变了 → URL 变 → 立刻重新取。
+`deploy.ps1` 打包前会自动跑，手动传文件时要自己跑一次。
 
 ---
 
 ## 目录结构
 
 ```
-├── deploy.ps1             # Windows 一键部署（打包上传 + 远程安装配置）
-├── deploy.bat             # 双击入口
-├── deploy.sh              # Linux 一键部署（装依赖 + 配 nginx + 自检）
-├── deploy.conf.example    # 服务器配置模板（复制成 deploy.conf 后填）
-├── start-dev.ps1          # Windows 启动脚本（PowerShell）
-├── start-dev.bat          # Windows 启动脚本（CMD）
-├── start-dev.sh           # Linux/macOS 启动脚本
-├── setup-nginx.sh         # 只配 Nginx（被 deploy.sh 调用）
-├── nginx-blog.conf.example  # Nginx 配置模板
-├── _tools/fingerprint_assets.py  # 给 static 资源写内容指纹 ?v=（deploy.ps1 自动跑）
-├── THEME_GUIDE.md         # 主题系统文档
-├── DEPLOY_GUIDE.md        # 部署指南（云服务器 / 本地+CF隧道 / 安卓挂载）
-├── LICENSE                # GPL-2.0 许可证
+personal-site/
+├── deploy.ps1 / deploy.bat        # Windows 一键部署
+├── deploy.sh                      # Linux 一键部署
+├── deploy.conf.example            # 服务器配置模板（复制成 deploy.conf）
+├── start-dev.ps1 / .bat / .sh     # 本地开发服务器
+├── setup-nginx.sh                 # 只配 nginx
+├── nginx-blog.conf.example        # nginx 模板（含安全规则）
+├── _tools/
+│   ├── fingerprint_assets.py      # 静态资源内容指纹
+│   └── patch_toy_theme.py         # 工具页主题适配补丁
 │
-├── docs/skills/           # 二次开发文档
+├── THEME_GUIDE.md                 # 皮肤 / 布局系统
+├── WALLPAPER_GUIDE.md             # 动态壁纸引擎
+├── DEPLOY_GUIDE.md                # 部署指南（云 / 本地 / 安卓）
+├── ADMIN_UI_DESIGN.md             # 后台设置页设计
+├── ADMIN_SKIN_PLAN.md             # 后台美化插件
+├── EXTOOLS_DESIGN.md              # 工具箱扩展机制
+├── NOCTURNE_THEME.md              # 夜幕皮肤设计稿
+├── LICENSE                        # GPL-2.0
 │
-└── html/                  # 网站根目录
-    ├── index.html         # 主页
-    ├── blog/              # 博客前端（PHP 模板）
-    ├── gallery/           # 相册
-    ├── treasure/          # 百宝箱
-    ├── opensource/        # 开源项目
-    ├── api/               # JSON 数据接口
-    ├── static/            # 静态资源（CSS、JS、字体、图片）
-    │   ├── css/root.css   # CSS 变量定义
-    │   ├── css/skins.css  # 界面风格（皮肤）系统
-    │   ├── css/layouts.css # 界面布局（结构）系统
-    │   ├── css/style.css  # 全局样式
-    │   ├── js/theme.js    # 全站主题加载器（统一应用后台主题设置）
-    │   └── js/script.js   # 主页核心脚本
-    ├── typecho/           # Typecho 博客系统
-    │   ├── admin/         # 管理后台
-    │   └── usr/
-    │       ├── plugins/HomepageAdmin/  # 主页管理插件
-    │       └── typecho.db             # SQLite 数据库
-    └── data/              # 动态数据（JSON 文件）
-        ├── config/        # 站点配置
-        ├── notes/         # 语录
-        ├── sites/         # 站点链接
-        ├── links/         # 社交链接
-        ├── skills/        # 技能图标
-        ├── gallery/       # 相册数据
-        ├── treasure/      # 百宝箱数据
-        ├── announcements/ # 公告
-        ├── avatar/        # 头像
-        ├── bilibili/      # B 站统计缓存
-        └── github/        # Token 及 API 缓存
+├── docs/skills/                   # 二次开发文档（5 篇）
+│
+└── html/                          # 网站根目录（部署只传这个）
+    ├── index.html                 # 主页
+    ├── blog/                      # 博客前端（Typecho PHP 模板）
+    ├── gallery/                   # 相册
+    ├── opensource/                # 开源项目
+    ├── treasure/                  # 百宝箱 + 工具箱
+    ├── tools/<slug>/              # 每个工具一个文件夹，丢进来即出现（仓库内只有空占位）
+    ├── wallpapers/                # 自定义动态壁纸（视频 / HTML）
+    ├── api/                       # 15 个 JSON 接口
+    ├── static/
+    │   ├── css/root.css           # 设计变量
+    │   ├── css/skins.css          # 4 套皮肤
+    │   ├── css/layouts.css        # 4 种布局
+    │   ├── css/style.css          # 基础样式
+    │   ├── js/theme.js            # 主题加载器（全站）
+    │   ├── js/script.js           # 主页逻辑
+    │   └── js/wallpaper/          # 壁纸引擎 + 3 个场景
+    ├── typecho/                   # Typecho 1.2 本体
+    │   └── usr/plugins/
+    │       ├── HomepageAdmin/     # 主页管理（后台核心）
+    │       └── AdminSkin/         # 后台美化
+    └── data/                      # 全部内容数据（JSON）
+        ├── config/                # 站点配置 + 壁纸配置
+        ├── notes/ announcements/  # 语录 / 公告
+        ├── sites/ links/          # 左侧站点 / 社交链接
+        ├── gallery/ treasure/     # 相册 / 百宝箱
+        ├── skills/ now/ avatar/   # 技能 / 近况 / 头像
+        └── github/ bilibili/      # 外部接口缓存
 ```
+
+### 接口一览
+
+`html/api/` 下 15 个只读 JSON 接口，都返回 `application/json` 且允许跨域：
+
+`get-config` `get-posts` `get-now` `get-gallery` `get-treasure` `get-tools` `get-sites` `get-links` `get-notes` `get-skills` `get-announcements` `get-avatar` `get-repos` `get-github` `get-bilibili`
+
+接口失败一律降级返回旧缓存，不会让页面卡在加载中。
 
 ---
 
 ## 二次开发
 
-详见 `docs/skills/` 目录下的文档：
+`docs/skills/` 下有 5 篇：
 
 | 文档 | 内容 |
-|------|------|
-| 1-overview.md | 项目架构总览 |
-| 2-data-structure.md | 数据文件格式说明 |
-| 3-api-reference.md | API 接口文档 |
-| 4-theme-customization.md | 主题自定义指南 |
-| 5-plugin-development.md | 插件扩展开发指南 |
+|---|---|
+| 1-overview.md | 架构总览 |
+| 2-data-structure.md | 数据文件格式 |
+| 3-api-reference.md | 接口文档 |
+| 4-theme-customization.md | 主题自定义 |
+| 5-plugin-development.md | 插件开发 |
+
+改代码前先看 [THEME_GUIDE.md](./THEME_GUIDE.md) 的「三硬约束」——皮肤和布局系统的改动不能破坏其余 15 种组合。
 
 ---
 
-## 开源许可
+## 常见问题
 
-本项目基于 Typecho（GPL-2.0）和 ZYYO666/homepage 构建，修改和新增代码同样以 GPL-2.0 发布。详见 [LICENSE](./LICENSE)。
+**首页白屏** — 九成是 `sqlite3` 扩展没装，或 `html/data/` 没有写权限。
+
+**登录后跳到 localhost** — 站点地址没改，见「上线后必改两处」。
+
+**贡献图 / 开源列表是空的** — GitHub Token 没配或接口失败。
+生成 classic token（勾 `public_repo`）写进 `html/data/github/token.txt`。
+不配不影响网站主体。国内服务器访问 GitHub 可能很慢，可在后台把缓存时间调长。
+
+**B 站数据不更新** — 接口有风控，失败时会用旧缓存。后台可以调 UID 和缓存时间。
+
+**改了样式没生效** — 见「改了 CSS / JS 之后」，需要跑一次指纹脚本或 `Ctrl+F5`。
+
+**贪吃蛇很慢** — 壁纸在跑时首页帧率不到一半，蛇速是按帧计算的，帧率低就慢。
+后台「头像与显示控制」里有「贪吃蛇速度」可调（0.6 ~ 6，默认 2.4）。
+
+---
+
+## 致谢与许可
+
+前端基于 [ZYYO666/homepage](https://github.com/ZYYO666/homepage) 二次开发，博客使用 [Typecho](https://typecho.org/) 1.2。
+
+本项目及其修改同样以 **GPL-2.0** 发布，详见 [LICENSE](./LICENSE)。

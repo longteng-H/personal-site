@@ -25,6 +25,10 @@ html/__diag*.html
 # 打包产物
 *.zip
 
+# Python 字节码缓存（解释器自动生成，随版本失效，源码在即可重造）
+__pycache__/
+*.pyc
+
 # 工作区数据（备份快照 / 记忆 / 预览桩，体积大且只对本机有意义）
 .workbuddy/
 
@@ -33,3 +37,8 @@ html/typecho/typecho.db
 
 # 历史遗留样式，已被 html/static/css/skins.css 取代，无任何引用
 nocturne-theme.css
+
+# 工具箱里的具体工具（个人自制插件，不入库；部署时 deploy 脚本直接打包 html/ 上传，不经过 git）
+# 只留一个空目录占位，保证 clone 下来 html/tools/ 仍然存在
+html/tools/*
+!html/tools/.gitkeep
