@@ -647,7 +647,7 @@ if ($request->isPost()) {
     $fields = [
         'siteName', 'greeting', 'ownerName', 'title', 'description',
         'intro1', 'intro2', 'homepageLocation', 'homepageRole', 'homepageTags', 'homepageFooter',
-        'avatarPath', 'showBilibili', 'showSnake', 'snakeSpeed', 'showQuotes', 'showAvatar', 'darkModeDefault',
+        'avatarPath', 'showBilibili', 'showSnake', 'snakeSpeed', 'showQuotes', 'showAvatar', 'showFrame', 'darkModeDefault',
         'quotesFile', 'quotesSpeed', 'bilibiliMid', 'githubCacheTtl',
         'siteBlogName', 'siteBlogDesc', 'siteBlogLink',
         'siteGalleryName', 'siteGalleryDesc', 'siteGalleryLink',
@@ -669,10 +669,14 @@ if ($request->isPost()) {
         'uiSkin', 'glassOn', 'grainOn', 'motionOn', 'cardBorder', 'accentFollowSkin',
         'uiLayout',
     ];
+    $prevConfig = json_decode(@file_get_contents($configFile), true) ?: [];
     $config = [];
     foreach ($fields as $f) {
         $config[$f] = $request->get($f, '');
     }
+    /* bgImage 不来自表单控件（只由「上传背景图 / 清除背景图」两个动作决定），
+       这里必须继承旧值 —— 否则每点一次保存就会把已上传的背景图清掉。 */
+    $config['bgImage'] = $prevConfig['bgImage'] ?? '';
     // 贪吃蛇速度：px/帧，限制 0.6~6，留空或非法值回退 2.4（前端还会再兜一层）
     $snakeSp = (float)$config['snakeSpeed'];
     if (!is_finite($snakeSp) || $snakeSp <= 0) {
@@ -725,7 +729,7 @@ if ($request->isPost()) {
     if (!is_dir(dirname($notesCfgPath))) {
         @mkdir(dirname($notesCfgPath), 0755, true);
     }
-    file_put_contents($notesCfgPath, json_encode($notesCfg, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+    file_put_contents($notesCfgPath, json_encode($notesCfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
 
     $newSiteName = trim($request->get('new_site_name', ''));
     $newSiteUrl  = trim($request->get('new_site_url', ''));
@@ -736,7 +740,7 @@ if ($request->isPost()) {
         if (!is_dir($targetDir)) {
             @mkdir($targetDir, 0755, true);
         }
-        file_put_contents($targetDir . '/info.json', json_encode(['name' => $newSiteName, 'url' => $newSiteUrl], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+        file_put_contents($targetDir . '/info.json', json_encode(['name' => $newSiteName, 'url' => $newSiteUrl], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
 
         // 处理图标上传
         if (isset($_FILES['new_site_icon']) && $_FILES['new_site_icon']['error'] === UPLOAD_ERR_OK) {
@@ -766,6 +770,10 @@ if ($request->isPost()) {
             move_uploaded_file($_FILES['frame_image']['tmp_name'], $avatarDir . '/frame.' . $ext);
         }
     }
+    // 删除头像框（后台「关闭」用；文件没了前端就不再显示）
+    if ($request->get('del_frame', '') === '1') {
+        foreach (glob($avatarDir . '/frame.*') as $old) { @unlink($old); }
+    }
 
     // 背景图上传
     $bgDir = $dataDir . '/bg';
@@ -784,6 +792,21 @@ if ($request->isPost()) {
             foreach (glob($bgDir . '/*') as $old) { if (is_file($old)) @unlink($old); }
         }
         $config['bgImage'] = '';
+    }
+
+    // 站点图标 favicon（config 目录下固定文件名，前端各页面按扩展名探测）
+    if (isset($_FILES['favicon_file']) && $_FILES['favicon_file']['error'] === UPLOAD_ERR_OK) {
+        $favExt = strtolower(pathinfo($_FILES['favicon_file']['name'], PATHINFO_EXTENSION));
+        if (!in_array($favExt, ['ico', 'png', 'svg'], true)) {
+            \Widget\Notice::alloc()->set(_t('favicon 只支持 .ico / .png / .svg'), 'error');
+        } elseif ($_FILES['favicon_file']['size'] > 512 * 1024) {
+            \Widget\Notice::alloc()->set(_t('favicon 超过 512KB，请换小一点的'), 'error');
+        } else {
+            foreach (glob($dataDir . '/config/favicon.*') as $old) { @unlink($old); }
+            if (!@move_uploaded_file($_FILES['favicon_file']['tmp_name'], $dataDir . '/config/favicon.' . $favExt)) {
+                \Widget\Notice::alloc()->set(_t('favicon 写入失败，请检查 data/config 目录权限'), 'error');
+            }
+        }
     }
 
     // 百宝箱装饰图片上传 - 文件夹存储（每个插槽独立文件夹）
@@ -826,7 +849,37 @@ if ($request->isPost()) {
         }
     }
     // 保存 config
-    file_put_contents($configFile, json_encode($config, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+    /* 空值不落盘：这些项下次读取会回落到 $defaults，文件里也就不会堆一串 ""。
+       注意 $config 本身别过滤，下面渲染和记日志还要读它。 */
+    $configToWrite = array_filter($config, static function ($v) {
+        return $v !== '' && $v !== null;
+    });
+    file_put_contents($configFile, json_encode($configToWrite, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+
+    // 「最近在做」状态条 → data/now/now.json（首页 nowBar，文本为空的行直接丢掉）
+    if ($request->get('now_updated') !== null || $request->get('now_text_0') !== null) {
+        $nowItems = [];
+        for ($ni = 0; $ni < 6; $ni++) {
+            $nl = trim((string) $request->get('now_label_' . $ni, ''));
+            $nt = trim((string) $request->get('now_text_' . $ni, ''));
+            if ($nt === '') {
+                continue;
+            }
+            $nowItems[] = ['label' => $nl, 'text' => $nt];
+        }
+        $nowOut = [
+            'updated' => trim((string) $request->get('now_updated', '')),
+            'items'   => $nowItems,
+        ];
+        $nowDir = $dataDir . '/now';
+        if (!is_dir($nowDir)) {
+            @mkdir($nowDir, 0755, true);
+        }
+        @file_put_contents(
+            $nowDir . '/now.json',
+            json_encode($nowOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)
+        );
+    }
 
     /* 壁纸引擎读的是 data/config/wallpaper.json（场景、亮度、DPR、降档阈值都在那儿，
        允许手工调）。这里只同步「来源」三个键，其余原样保留 ——
@@ -844,7 +897,7 @@ if ($request->isPost()) {
     $wpRuntime['customFileLight'] = $config['wpCustomFileLight'];
     if (empty($wpRuntime['customDir'])) $wpRuntime['customDir'] = './wallpapers/';
     if (!is_dir(dirname($wpCfgFile))) @mkdir(dirname($wpCfgFile), 0755, true);
-    @file_put_contents($wpCfgFile, json_encode($wpRuntime, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+    @file_put_contents($wpCfgFile, json_encode($wpRuntime, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
 
     // 技能管理
     if (!is_dir($skillsDir)) @mkdir($skillsDir, 0755, true);
@@ -867,7 +920,7 @@ if ($request->isPost()) {
                 }
             }
             $skills[] = ['id' => $id, 'name' => $name, 'icon' => $icon];
-            file_put_contents($skillsFile, json_encode($skills, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+            file_put_contents($skillsFile, json_encode($skills, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         }
     }
 
@@ -886,7 +939,7 @@ if ($request->isPost()) {
                 $newSkills[] = $s;
             }
         }
-        file_put_contents($skillsFile, json_encode(array_values($newSkills), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+        file_put_contents($skillsFile, json_encode(array_values($newSkills), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
     }
 
     // 更新技能排序
@@ -905,7 +958,7 @@ if ($request->isPost()) {
                 }
             }
             foreach ($map as $s) $ordered[] = $s;
-            file_put_contents($skillsFile, json_encode($ordered, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+            file_put_contents($skillsFile, json_encode($ordered, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         }
     }
 
@@ -933,7 +986,7 @@ if ($request->isPost()) {
         $albumDate = trim($request->get('new_album_date', date('Y-m')));
         $albumDesc = trim($request->get('new_album_desc', ''));
         $info = ['name' => $newAlbumName, 'date' => $albumDate, 'description' => $albumDesc];
-        file_put_contents($targetDir . '/info.json', json_encode($info, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+        file_put_contents($targetDir . '/info.json', json_encode($info, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
     }
 
     // 上传图片到相册（时间戳命名）
@@ -971,7 +1024,7 @@ if ($request->isPost()) {
         $newDate = trim($request->get('edit_album_date', ''));
         if ($newDesc !== '') $info['description'] = $newDesc;
         if ($newDate !== '') $info['date'] = $newDate;
-        file_put_contents($infoFile, json_encode($info, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+        file_put_contents($infoFile, json_encode($info, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
     }
 
     // 删除照片
@@ -1012,7 +1065,7 @@ if ($request->isPost()) {
                 $items = json_decode(file_get_contents($treasureFile), true) ?: [];
             }
             $items[] = $newItem;
-            file_put_contents($treasureFile, json_encode($items, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+            file_put_contents($treasureFile, json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         }
     }
 
@@ -1022,7 +1075,7 @@ if ($request->isPost()) {
         $items = json_decode(file_get_contents($treasureFile), true) ?: [];
         if (isset($items[$deleteTreasureIdx])) {
             array_splice($items, $deleteTreasureIdx, 1);
-            file_put_contents($treasureFile, json_encode(array_values($items), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+            file_put_contents($treasureFile, json_encode(array_values($items), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         }
     }
 
@@ -1039,7 +1092,7 @@ if ($request->isPost()) {
             $items[$editTreasureIdx]['url']   = trim($request->get('edit_tr_url', ''));
             $items[$editTreasureIdx]['tags']  = array_values(array_filter(array_map('trim', explode(',', (string)$request->get('edit_tr_tags', '')))));
             $items[$editTreasureIdx]['code']  = (string)$request->get('edit_tr_code', '');
-            file_put_contents($treasureFile, json_encode(array_values($items), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+            file_put_contents($treasureFile, json_encode(array_values($items), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         }
     }
 
@@ -1056,7 +1109,7 @@ if ($request->isPost()) {
             }
         }
         if ($changed) {
-            file_put_contents($treasureFile, json_encode(array_values($items), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+            file_put_contents($treasureFile, json_encode(array_values($items), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         }
     }
 
@@ -1072,7 +1125,7 @@ if ($request->isPost()) {
             }
         }
         if ($changed) {
-            file_put_contents($treasureFile, json_encode(array_values($items), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+            file_put_contents($treasureFile, json_encode(array_values($items), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         }
     }
 
@@ -1205,7 +1258,7 @@ if ($request->isPost()) {
                 'createdAt' => date('Y-m-d'),
                 'updatedAt' => date('Y-m-d'),
             ];
-            file_put_contents($announceFile, json_encode($items, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+            file_put_contents($announceFile, json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         }
     }
 
@@ -1215,7 +1268,7 @@ if ($request->isPost()) {
         $items = json_decode(file_get_contents($announceFile), true) ?: [];
         if (isset($items[$deleteAnnIdx])) {
             array_splice($items, $deleteAnnIdx, 1);
-            file_put_contents($announceFile, json_encode(array_values($items), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+            file_put_contents($announceFile, json_encode(array_values($items), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         }
     }
 
@@ -1227,7 +1280,7 @@ if ($request->isPost()) {
         if (isset($items[$renameAnnIdx])) {
             $items[$renameAnnIdx]['title'] = $renameAnnTitle;
             $items[$renameAnnIdx]['updatedAt'] = date('Y-m-d');
-            file_put_contents($announceFile, json_encode($items, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+            file_put_contents($announceFile, json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         }
     }
 
@@ -1241,7 +1294,7 @@ if ($request->isPost()) {
             $items[$editAnnIdx]['title'] = $editAnnTitle;
             $items[$editAnnIdx]['content'] = $editAnnContent;
             $items[$editAnnIdx]['updatedAt'] = date('Y-m-d');
-            file_put_contents($announceFile, json_encode($items, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+            file_put_contents($announceFile, json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         }
     }
 
@@ -1258,6 +1311,7 @@ $defaults = [
     'homepageFooter' => '龙腾 © 2026',
     'avatarPath' => './data/avatar/avatar.png',
     'showBilibili' => '1', 'showSnake' => '1', 'snakeSpeed' => '2.4', 'showQuotes' => '1', 'showAvatar' => '1',
+    'showFrame' => '1',
     'darkModeDefault' => 'Light',
     'quotesFile' => 'lezi.json', 'quotesSpeed' => '80',
     'bilibiliMid' => '1030667057', 'githubCacheTtl' => '3600',
@@ -1290,7 +1344,13 @@ $defaults = [
     'accentFollowSkin' => '1',
     'uiLayout' => 'default',
 ];
-$config = array_merge($defaults, json_decode(file_get_contents($configFile), true) ?: []);
+$savedConfig = json_decode(@file_get_contents($configFile), true) ?: [];
+/* 空串一律当「没设置」。保存时未填的项会被写成 ""，若不在这里滤掉，
+   array_merge 会让它盖掉 $defaults —— 表现为后台输入框全是空白，看着像没有这个设置项。 */
+$savedConfig = array_filter($savedConfig, static function ($v) {
+    return $v !== '' && $v !== null;
+});
+$config = array_merge($defaults, $savedConfig);
 
 /* 壁纸的「来源」三项真正的存放处是 data/config/wallpaper.json（引擎直接读它）。
    表单里也留了一份在 config.json，但以 wallpaper.json 为准，
@@ -1742,6 +1802,7 @@ include __TYPECHO_ROOT_DIR__ . __TYPECHO_ADMIN_DIR__ . 'menu.php';
                         <a href="#c-site">站点卡片</a>
                         <a href="#c-announce">公告管理</a>
                         <a href="#c-skill">技能管理</a>
+                        <a href="#c-now">最近在做</a>
                         <div class="hp-side-g">外观与主题</div>
                         <a href="#c-layout">界面布局</a>
                         <a href="#c-skin">界面风格</a>
@@ -1794,6 +1855,28 @@ include __TYPECHO_ROOT_DIR__ . __TYPECHO_ADMIN_DIR__ . 'menu.php';
                     <label class="typecho-label" for="description">站点描述</label>
                     <input type="text" id="description" name="description" class="text w-100"
                            value="<?php echo htmlspecialchars($config['description']); ?>">
+
+                    <label class="typecho-label">站点图标 favicon</label>
+                    <input type="file" id="favicon_file" name="favicon_file"
+                           accept=".ico,.png,.svg,image/x-icon,image/vnd.microsoft.icon,image/png,image/svg+xml"
+                           style="margin-top:0.2em">
+                    <?php
+                    $favUrl = '';
+                    foreach (['ico', 'png', 'svg'] as $ext) {
+                        if (file_exists($dataDir . '/config/favicon.' . $ext)) {
+                            $favUrl = 'data/config/favicon.' . $ext;
+                            break;
+                        }
+                    }
+                    if ($favUrl): ?>
+                    <p class="description">
+                        当前：<img src="<?php echo $favUrl; ?>" style="width:16px;height:16px;vertical-align:middle;border-radius:3px">
+                        <?php echo basename($favUrl); ?>
+                        —— 浏览器标签页左上角那个小图标。换完记得强刷（Ctrl+F5），浏览器会缓存它。
+                    </p>
+                    <?php else: ?>
+                    <p class="description">还没有 favicon。上传一个 .ico / .png / .svg（建议 32×32 或 64×64）即可。</p>
+                    <?php endif; ?>
                     </div>
                     <div class="section-card" id="c-intro">
                     <h3>个人介绍</h3>
@@ -1865,7 +1948,15 @@ include __TYPECHO_ROOT_DIR__ . __TYPECHO_ADMIN_DIR__ . 'menu.php';
                         }
                     }
                     if ($frameUrl): ?>
-                    <p class="description">当前：<img src="<?php echo $frameUrl; ?>" style="width:24px;height:24px;vertical-align:middle"> 已上传头像框</p>
+                    <p class="description" style="display:flex;align-items:center;gap:.6em;flex-wrap:wrap">
+                        <span>当前：<img src="<?php echo $frameUrl; ?>" style="width:24px;height:24px;vertical-align:middle"> 已上传头像框</span>
+                        <label style="color:#d32f2f;font-size:0.92em;display:inline-flex;align-items:center;gap:.3em;cursor:pointer">
+                            <input type="checkbox" name="del_frame" value="1"> 删除这个头像框
+                        </label>
+                    </p>
+                    <p class="description">勾选「删除」后点最下方保存，头像框文件会被移除，首页立刻不再显示（不用再改名或改 HTML）。</p>
+                    <?php else: ?>
+                    <p class="description">尚未上传头像框。上传一张透明 PNG/SVG，叠在头像外层即可。</p>
                     <?php endif; ?>
 
                     <label class="typecho-label" for="showAvatar">显示头像</label>
@@ -1874,6 +1965,14 @@ include __TYPECHO_ROOT_DIR__ . __TYPECHO_ADMIN_DIR__ . 'menu.php';
                             <option value="<?php echo $v; ?>"<?php echo $config['showAvatar'] == $v ? ' selected' : ''; ?>><?php echo $l; ?></option>
                         <?php endforeach; ?>
                     </select>
+
+                    <label class="typecho-label" for="showFrame">显示头像框</label>
+                    <select id="showFrame" name="showFrame" class="text">
+                        <?php foreach ($yesNo as $v => $l): ?>
+                            <option value="<?php echo $v; ?>"<?php echo $config['showFrame'] == $v ? ' selected' : ''; ?>><?php echo $l; ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <p class="description">选「否」会隐藏头像框但保留文件；想彻底删掉文件用上面的「删除这个头像框」。</p>
 
                     <label class="typecho-label" for="showBilibili">显示 Bilibili 统计</label>
                     <select id="showBilibili" name="showBilibili" class="text">
@@ -1912,7 +2011,7 @@ include __TYPECHO_ROOT_DIR__ . __TYPECHO_ADMIN_DIR__ . 'menu.php';
                     <div class="hp-group-head" id="g-home">
                         <span class="bar"></span>
                         <h2>首页内容</h2>
-                        <span class="hint">语录、站点卡片、公告、技能</span>
+                        <span class="hint">语录、站点卡片、公告、技能、最近在做</span>
                     </div>
 
                     <div class="section-card" id="c-quote">
@@ -2165,12 +2264,45 @@ include __TYPECHO_ROOT_DIR__ . __TYPECHO_ADMIN_DIR__ . 'menu.php';
                     </script>
                     </div>
 
+                    <div class="section-card" id="c-now">
+                    <h3>「最近在做」状态条</h3>
+                    <p class="description">首页右上角那条「在做 / 在写 / 在整理」。留空的行会自动跳过；全部留空则整条隐藏。</p>
+                    <?php
+                    $nowFile = $dataDir . '/now/now.json';
+                    $nowRaw = is_file($nowFile) ? json_decode(@file_get_contents($nowFile), true) : null;
+                    $nowItems = (is_array($nowRaw) && !empty($nowRaw['items']) && is_array($nowRaw['items'])) ? $nowRaw['items'] : [];
+                    $nowUpdated = (is_array($nowRaw) && !empty($nowRaw['updated'])) ? (string) $nowRaw['updated'] : '';
+                    ?>
+                    <label class="typecho-label" for="now_updated">更新日期</label>
+                    <input type="date" id="now_updated" name="now_updated" class="text w-20"
+                           value="<?php echo htmlspecialchars($nowUpdated); ?>">
+
+                    <?php for ($ni = 0; $ni < 6; $ni++):
+                        $nl = isset($nowItems[$ni]['label']) ? (string) $nowItems[$ni]['label'] : '';
+                        $nt = isset($nowItems[$ni]['text']) ? (string) $nowItems[$ni]['text'] : '';
+                        // 第 5、6 行只在需要时显示，避免后台一上来就是一堆空框
+                        $hideRow = ($ni >= 3 && $nl === '' && $nt === '');
+                    ?>
+                    <div class="hp-now-row"<?php echo $hideRow ? ' style="display:none"' : ''; ?>>
+                        <label class="typecho-label">第 <?php echo $ni + 1; ?> 条</label>
+                        <div style="display:flex;gap:.6em">
+                            <input type="text" name="now_label_<?php echo $ni; ?>" class="text"
+                                   style="flex:0 0 128px" placeholder="在做 / 在写"
+                                   value="<?php echo htmlspecialchars($nl); ?>">
+                            <input type="text" name="now_text_<?php echo $ni; ?>" class="text"
+                                   style="flex:1 1 auto" placeholder="一句话描述，留空即不显示"
+                                   value="<?php echo htmlspecialchars($nt); ?>">
+                        </div>
+                    </div>
+                    <?php endfor; ?>
+                    <p class="description">前 3 行一直显示；第 4~6 行填写后会自动出现，用于临时多加几条。</p>
+                    </div>
+
                     <div class="hp-group-head" id="g-look">
                         <span class="bar"></span>
                         <h2>外观与主题</h2>
                         <span class="hint">界面布局、界面风格、背景、配色、字体</span>
                     </div>
-
                     <div class="section-card" id="c-layout">
                     <h3>界面布局</h3>
                     <p class="description">选择整站的<b>结构排布</b>。<b>布局与「界面风格」是两层独立的东西</b>：布局管排布 / 顺序 / 尺寸，风格管颜色 / 圆角 / 描边 / 阴影，两者互不覆盖，可以任意组合（4 风格 × 4 布局）。换成「原版」即完全回到改动前的结构。</p>
@@ -3777,7 +3909,9 @@ include __TYPECHO_ROOT_DIR__ . __TYPECHO_ADMIN_DIR__ . 'menu.php';
                                     <input type="file" name="<?php echo $fileKey; ?>" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
                                            style="font-size:0.85em;flex:1" onchange="previewUpload(this,'<?php echo $previewId; ?>')">
                                     <?php if ($val): ?>
-                                    <a href="javascript:void(0)" onclick="var i=this.parentNode.parentNode.querySelector('input[type=text]');i.value='';i.form.submit()" style="font-size:0.82em;color:red;text-decoration:none">清除</a>
+                                    <?php /* 必须用 button：后台 common-js.php 会给所有非 # 开头的 a 硬加 target="_blank"，
+                                             用 <a href="javascript:void(0)"> 点击时会额外弹一个 about:blank 标签。 */ ?>
+                                    <button type="button" onclick="var i=this.parentNode.parentNode.querySelector('input[type=text]');i.value='';i.form.submit()" style="font-size:0.82em;color:#d33;background:none;border:none;padding:0;cursor:pointer;font-family:inherit;line-height:1.2">清除</button>
                                     <?php endif; ?>
                                 </div>
                                 <div id="<?php echo $previewId; ?>" style="margin-top:4px;<?php echo $val ? '' : 'display:none' ?>">
@@ -3801,7 +3935,9 @@ include __TYPECHO_ROOT_DIR__ . __TYPECHO_ADMIN_DIR__ . 'menu.php';
                                     <input type="file" name="<?php echo $fileKey; ?>" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
                                            style="font-size:0.85em;flex:1" onchange="previewUpload(this,'<?php echo $previewId; ?>')">
                                     <?php if ($val): ?>
-                                    <a href="javascript:void(0)" onclick="var i=this.parentNode.parentNode.querySelector('input[type=text]');i.value='';i.form.submit()" style="font-size:0.82em;color:red;text-decoration:none">清除</a>
+                                    <?php /* 必须用 button：后台 common-js.php 会给所有非 # 开头的 a 硬加 target="_blank"，
+                                             用 <a href="javascript:void(0)"> 点击时会额外弹一个 about:blank 标签。 */ ?>
+                                    <button type="button" onclick="var i=this.parentNode.parentNode.querySelector('input[type=text]');i.value='';i.form.submit()" style="font-size:0.82em;color:#d33;background:none;border:none;padding:0;cursor:pointer;font-family:inherit;line-height:1.2">清除</button>
                                     <?php endif; ?>
                                 </div>
                                 <div id="<?php echo $previewId; ?>" style="margin-top:4px;<?php echo $val ? '' : 'display:none' ?>">

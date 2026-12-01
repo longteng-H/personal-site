@@ -20,9 +20,17 @@ function respond($data) {
 
 $cache = file_exists(DATA_FILE) ? json_decode(file_get_contents(DATA_FILE), true) : null;
 
-// 缓存有效 → 直接返回
-if ($cache && isset($cache['updated_at']) && time() - $cache['updated_at'] < CACHE_TTL) {
+/* 缓存有效 → 直接返回。
+   必须同时校验 mid：后台改了 UID 后，旧缓存属于另一个 UP 主，
+   只看时间戳会让新 UID 在 TTL 内一直拿到旧数据（改了不起作用）。 */
+$cacheMid = isset($cache['mid']) ? (string) $cache['mid'] : '';
+if ($cache && isset($cache['updated_at']) && $cacheMid === (string) $biliMid
+    && time() - $cache['updated_at'] < CACHE_TTL) {
     respond($cache);
+}
+// mid 变了（或老缓存没记 mid）→ 丢弃，强制重新拉取
+if ($cache && $cacheMid !== (string) $biliMid) {
+    $cache = null;
 }
 
 // CA 根证书包：全站共用一份，放在 data/github/（含 token 被 deny，外部访问不到）
@@ -67,6 +75,7 @@ function updateStats() {
     }
 
     $stats = [
+        'mid'         => (string) BILI_MID,
         'follower'    => (int)($cd['card']['fans'] ?? 0),
         'video_count' => (int)($cd['archive_count'] ?? 0),
         'like_num'    => (int)($cd['like_num'] ?? 0),

@@ -196,11 +196,13 @@ function applyConfig(cfg) {
     var ar = document.getElementById("avatarRight");
     if (ar) ar.style.backgroundImage = "url(" + cfg.avatarPath + ")";
   }
-  // 头像显隐
-  var avatarEls = document.querySelectorAll("#avatarLeft, #avatarRight, #avatarLeftFrame, #avatarRightFrame");
-  avatarEls.forEach(function (el) {
-    el.style.display = cfg.showAvatar === "0" ? "none" : "";
+  // 头像显隐（只控头像本体，头像框单独处理）
+  ["avatarLeft", "avatarRight"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = cfg.showAvatar === "0" ? "none" : "";
   });
+  // 头像框显隐：没上传文件、或「显示头像」、「显示头像框」任一关掉，都不显示
+  syncFrameVisibility();
   // Bilibili 显隐
   var bili = document.getElementById("biliStats");
   if (bili) bili.style.display = cfg.showBilibili === "0" ? "none" : "";
@@ -469,8 +471,21 @@ function loadAvatar() {
         var f2 = document.getElementById("avatarRightFrame");
         if (f2) f2.src = data.frame;
       }
+      syncFrameVisibility();
     })
     .catch(function () {});
+}
+
+/* 头像框可见性：必须同时满足「已上传文件」「显示头像开」「显示头像框开」。
+   index.html 里两个 <img> 默认 display:none 且不带 src —— 旧版把 frame.png 写死在
+   HTML 上，后台删掉文件后它照样显示，等于关不掉。 */
+function syncFrameVisibility() {
+  var on = !(siteConfig && (siteConfig.showAvatar === "0" || siteConfig.showFrame === "0"));
+  ["avatarLeftFrame", "avatarRightFrame"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.style.display = (on && el.getAttribute("src")) ? "" : "none";
+  });
 }
 
 /* 站点图标兜底：内联 SVG，不产生任何网络请求。
@@ -542,6 +557,12 @@ function loadLinks() {
           div.innerHTML = link.icon;
           var svg = div.querySelector("svg");
           if (svg) a.appendChild(svg);
+        } else if (link.iconUrl) {
+          // 位图图标（png/jpg/webp/gif）：后台可直接上传，这里按原图渲染
+          var iconImg = document.createElement("img");
+          iconImg.src = "./" + link.iconUrl;
+          iconImg.alt = "";
+          a.appendChild(iconImg);
         }
 
         var tip = document.createElement("div");

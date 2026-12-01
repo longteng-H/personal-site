@@ -37,6 +37,32 @@ if ($request->isPost()) {
     if (!is_dir($targetDir)) {
         @mkdir($targetDir, 0755, true);
     }
+
+    /* 图标：支持 ico / svg / png / jpg / webp / gif；与社交链接面板保持同一套规则 */
+    if ($request->get('del_icon', '') !== '') {
+        foreach (glob($targetDir . '/icon.*') as $old) {
+            @unlink($old);
+        }
+        \Widget\Notice::alloc()->set(_t('图标已移除'), 'success');
+    }
+    if (isset($_FILES['site_icon']) && $_FILES['site_icon']['error'] === UPLOAD_ERR_OK) {
+        $iconExt = strtolower(pathinfo($_FILES['site_icon']['name'], PATHINFO_EXTENSION));
+        if (!in_array($iconExt, ['ico', 'svg', 'png', 'jpg', 'jpeg', 'webp', 'gif'], true)) {
+            \Widget\Notice::alloc()->set(_t('图标格式不支持：仅限 ico / svg / png / jpg / webp / gif'), 'error');
+        } elseif ($_FILES['site_icon']['size'] > 512 * 1024) {
+            \Widget\Notice::alloc()->set(_t('图标文件过大：请控制在 512KB 以内'), 'error');
+        } else {
+            foreach (glob($targetDir . '/icon.*') as $old) {
+                @unlink($old);
+            }
+            if (@move_uploaded_file($_FILES['site_icon']['tmp_name'], $targetDir . '/icon.' . $iconExt)) {
+                \Widget\Notice::alloc()->set(_t('图标已上传'), 'success');
+            } else {
+                \Widget\Notice::alloc()->set(_t('图标写入失败，请检查 data/sites 目录权限'), 'error');
+            }
+        }
+    }
+
     file_put_contents($targetDir . '/info.json', json_encode(['name' => $name, 'url' => $url], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     \Widget\Notice::alloc()->set(_t('站点链接已保存'), 'success');
     $response->goBack();
@@ -50,7 +76,7 @@ if (is_dir($sitesDir)) {
         if (file_exists($infoFile)) {
             $info = json_decode(file_get_contents($infoFile), true);
             $icon = '';
-            foreach (['svg', 'png', 'ico', 'jpg', 'jpeg'] as $ext) {
+            foreach (['ico', 'svg', 'png', 'webp', 'jpg', 'jpeg', 'gif'] as $ext) {
                 if (file_exists($dir . '/icon.' . $ext)) {
                     $icon = 'icon.' . $ext;
                     break;
@@ -91,8 +117,13 @@ main.main { --primary:#467B96; --bg:#ffffff; --border:#e3e5e8; --text:#333333; -
 .crud-table code { font-size:0.88em }
 .crud-table .btn-sm { padding:0.25em 0.8em; font-size:0.85em; border-radius:3px; text-decoration:none; transition:opacity .2s }
 .crud-table .btn-sm:hover { opacity:0.8 }
-.crud-table .btn-warn { color:#d32f2f; border:1px solid #d32f2f }
-.crud-table .btn-warn:hover { background:#d32f2f; color:#fff }
+.crud-table .btn-warn { color:#d32f2f !important; border:1px solid #d32f2f !important; background:#fff !important }
+.crud-table .btn-warn:hover { background:#d32f2f !important; color:#fff !important }
+.hp-mini-icon { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px }
+.hp-mini-icon svg { width:24px; height:24px; fill:currentColor; color:#4a515b }
+.hp-mini-icon svg img { width:24px; height:24px }
+.hp-mini-icon-lg { width:36px; height:36px; border:1px solid var(--border); border-radius:6px; padding:3px; background:#fff }
+.hp-mini-icon-lg svg { width:28px; height:28px; fill:currentColor; color:#333 }
 .crud-card { background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:1.5em }
 .crud-card h3 { margin:0 0 1em 0; color:var(--primary); font-size:1.05em }
 .crud-card .typecho-label { display:block; font-weight:600; margin-top:0.8em }
@@ -128,7 +159,17 @@ main.main { --primary:#467B96; --bg:#ffffff; --border:#e3e5e8; --text:#333333; -
                         <tbody>
                             <?php foreach ($sites as $s): ?>
                             <tr>
-                                <td><?php if ($s['icon']): ?><img src="<?php echo \Typecho\Common::url('data/sites/' . $s['slug'] . '/' . $s['icon'], $options->siteUrl); ?>" style="width:24px;height:24px;border-radius:4px"><?php endif; ?></td>
+                                <td><?php
+                                    if (!$s['icon']) {
+                                        echo '<span style="color:var(--gray);font-size:0.85em">无</span>';
+                                    } elseif (strtolower(substr($s['icon'], -4)) === '.svg') {
+                                        $svgRaw = @file_get_contents($sitesDir . '/' . $s['slug'] . '/' . $s['icon']);
+                                        echo '<span class="hp-mini-icon">' . $svgRaw . '</span>';
+                                    } else {
+                                        echo '<img src="../../data/sites/' . $s['slug'] . '/' . $s['icon']
+                                            . '" style="width:24px;height:24px;object-fit:contain;border-radius:4px">';
+                                    }
+                                ?></td>
                                 <td><strong><?php echo htmlspecialchars($s['name']); ?></strong></td>
                                 <td><a href="<?php echo htmlspecialchars($s['url']); ?>" target="_blank" style="color:var(--primary)"><?php echo htmlspecialchars(mb_strimwidth($s['url'], 0, 50, '...')); ?></a></td>
                                 <td><code><?php echo $s['slug']; ?></code></td>
@@ -151,7 +192,18 @@ main.main { --primary:#467B96; --bg:#ffffff; --border:#e3e5e8; --text:#333333; -
 
                 <div class="crud-card" style="margin-top:1.5em">
                 <h3><?php echo $editSlug ? '✏️ 编辑站点' : '➕ 添加站点'; ?></h3>
-                <form method="post" action="<?php echo $currentUrl; ?>">
+                <?php
+                $curIcon = '';
+                if ($editSlug) {
+                    foreach (['ico', 'svg', 'png', 'webp', 'jpg', 'jpeg', 'gif'] as $ext) {
+                        if (file_exists($sitesDir . '/' . $editSlug . '/icon.' . $ext)) {
+                            $curIcon = 'icon.' . $ext;
+                            break;
+                        }
+                    }
+                }
+                ?>
+                <form method="post" action="<?php echo $currentUrl; ?>" enctype="multipart/form-data">
                     <input type="hidden" name="_" value="<?php echo $token; ?>">
                     <?php if ($editSlug): ?>
                     <input type="hidden" name="edit" value="<?php echo $editSlug; ?>">
@@ -162,7 +214,27 @@ main.main { --primary:#467B96; --bg:#ffffff; --border:#e3e5e8; --text:#333333; -
                     <label class="typecho-label" for="url">链接</label>
                     <input type="url" id="url" name="url" class="text w-100" required
                            value="<?php echo htmlspecialchars($editUrl); ?>" placeholder="例如：https://space.bilibili.com/123456">
-                    <p class="description">图标文件请手动上传到 <code>data/sites/<?php echo $editSlug ?: '目录名'; ?>/</code> 下，命名如 <code>icon.svg</code>、<code>icon.png</code></p>
+
+                    <label class="typecho-label" for="site_icon">图标</label>
+                    <?php if ($curIcon): ?>
+                    <div style="display:flex;align-items:center;gap:.7em;margin:.3em 0 .5em">
+                        <?php if (strtolower(substr($curIcon, -4)) === '.svg'):
+                            $svgPrev = @file_get_contents($sitesDir . '/' . $editSlug . '/' . $curIcon); ?>
+                        <span class="hp-mini-icon hp-mini-icon-lg"><?php echo $svgPrev; ?></span>
+                        <?php else: ?>
+                        <img src="<?php echo '../../data/sites/' . $editSlug . '/' . $curIcon; ?>"
+                             style="width:36px;height:36px;object-fit:contain;border:1px solid var(--border);border-radius:6px;padding:3px;background:#fff">
+                        <?php endif; ?>
+                        <label style="font-size:.88em;color:#d32f2f;display:flex;align-items:center;gap:.35em;cursor:pointer">
+                            <input type="checkbox" name="del_icon" value="1"> 移除现有图标
+                        </label>
+                    </div>
+                    <?php endif; ?>
+                    <input type="file" id="site_icon" name="site_icon"
+                           accept=".ico,.svg,.png,.jpg,.jpeg,.webp,.gif,image/x-icon,image/svg+xml,image/png,image/jpeg,image/webp,image/gif"
+                           style="margin-top:.2em">
+                    <p class="description">支持 ICO / SVG / PNG / JPG / WEBP / GIF，建议正方形、单文件 ≤ 512KB。上传会覆盖旧图标。</p>
+
                     <p style="margin-top:1.2em">
                         <button type="submit" class="btn primary"><?php echo $editSlug ? '保存修改' : '添加'; ?></button>
                         <?php if ($editSlug): ?>

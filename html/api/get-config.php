@@ -21,6 +21,7 @@ $default = [
     'snakeSpeed'   => '2.4',
     'showQuotes'   => '1',
     'showAvatar'   => '1',
+    'showFrame'    => '1',
     'darkModeDefault' => 'Light',
     'quotesFile'   => 'lezi.json',
     'quotesSpeed'  => '80',
@@ -71,6 +72,11 @@ $config = $default;
 if (file_exists($configFile)) {
     $json = json_decode(file_get_contents($configFile), true);
     if (is_array($json)) {
+        /* 空串一律当「没设置」：后台保存时会把没填的项写成 ""，直接 merge 会把上面的默认值盖掉，
+           结果是后台输入框空白、前端也拿不到默认值。过滤掉再合并，默认值才真的生效。 */
+        $json = array_filter($json, static function ($v) {
+            return $v !== '' && $v !== null;
+        });
         $config = array_merge($config, $json);
     }
 }

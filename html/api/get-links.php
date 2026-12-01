@@ -22,12 +22,20 @@ foreach ($folders as $folder) {
 
     $info['id'] = basename($folder);
 
-    // 检测本地 SVG 图标
-    $svgPath = $folder . '/icon.svg';
-    if (file_exists($svgPath)) {
-        $info['icon'] = file_get_contents($svgPath);
-    } else {
-        $info['icon'] = null;
+    // 图标：SVG 直接内联成源码（前端插进 DOM 成矢量），位图给 URL 让前端用 <img>
+    $info['icon'] = null;
+    $info['iconUrl'] = null;
+    foreach (['svg', 'png', 'webp', 'jpg', 'jpeg', 'gif'] as $ext) {
+        $p = $folder . '/icon.' . $ext;
+        if (!file_exists($p)) {
+            continue;
+        }
+        if ($ext === 'svg') {
+            $info['icon'] = file_get_contents($p);
+        } else {
+            $info['iconUrl'] = 'data/links/' . basename($folder) . '/icon.' . $ext;
+        }
+        break;
     }
 
     $result[] = $info;
